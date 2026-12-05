@@ -1,3 +1,4 @@
+import { Hero } from "@/components/Hero";
 const doryFoto = "/moradores/dory.png";
 const casadoFoto = "/moradores/casado.jpeg";
 const falazadaFoto = "/moradores/falazada.png";
@@ -20,7 +21,6 @@ import Sala2 from "../components/assets/fotoCasa/Sala (3).jpeg";
 import Banheiro from "../components/assets/fotoCasa/Banheiro.jpeg";
 import Banheiro2 from "../components/assets/fotoCasa/Banheiro2.jpeg";
 import Lavabo from "../components/assets/fotoCasa/Lavabo.jpeg";
-import heroBackground from "../components/assets/logoDouradoDuBodi.jpg";
 import Fachada from "../components/assets/fotoCasa/Fachada.jpeg";
 import Cozinha from "../components/assets/fotoCasa/Cozinha 1.jpeg";
 import Cozinha1 from "../components/assets/fotoCasa/Cozinha 2.jpeg";
@@ -192,10 +192,6 @@ const residents = [
 const Home = () => {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
-  const scrollToSection = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-  };
-
   const getHierarchyColor = (type: string) => {
     switch (type) {
       case "veteran":
@@ -210,100 +206,7 @@ const Home = () => {
   return (
     <main className="min-h-screen">
 
-      {/* --- 1. HERO SECTION --- */}
-      <section id="home" className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-primary/20 via-background to-accent/10 pt-20">
-
-        {/* <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0zNiAxOGMzLjMxNCAwIDYgMi42ODYgNiA2cy0yLjY4NiA2LTYgNi02LTIuNjg2LTYtNiAyLjY4Ni02IDYtNiIgc3Ryb2tlPSJyZ2JhKDIzMSwgNzYsIDYwLCAwLjA1KSIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9nPjwvc3ZnPg==')] opacity-30"></div> */}
-
-        {/* Background Image */}
-        {/* <div
-          className="absolute inset-0 -z-30 bg-center bg-cover"
-          style={{ backgroundImage: `url(${heroBackground})` }}
-        /> */}
-
-        <div className="absolute inset-0 -z-30 bg-center bg-cover brightness-75" style={{ backgroundImage: `url(${heroBackground})` }} />
-
-        {/* Película / Overlay para legibilidade */}
-        <div className="absolute inset-0 -z-20 bg-black/55" />
-
-        {/* Pattern atual por cima da película (opcional) */}
-        <div className="absolute inset-0 -z-10 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0zNiAxOGMzLjMxNCAwIDYgMi42ODYgNiA2cy0yLjY4NiA2LTYgNi02LTIuNjg2LTYtNiAyLjY4Ni02IDYtNiIgc3Ryb2tlPSJyZ2JhKDIzMSwgNzYsIDYwLCAwLjA1KSIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9nPjwvc3ZnPg==')] opacity-30" />
-
-        {/* Badge de Status */}
-        <div className="absolute top-28 right-4 md:right-8 bg-accent text-accent-foreground px-6 py-3 rounded-full shadow-lg font-bold animate-pulse z-20 border border-primary/20">
-          🏠 Vagas Abertas 26.1
-        </div>
-
-        <div className="container mx-auto px-4 py-20 relative z-10">
-          <div className="text-center animate-fade-in">
-            <h1 className="text-5xl md:text-7xl font-bold text-foreground mb-4 tracking-tight">
-              República
-              <span className="relative inline-block ml-3">
-                {/* 1. Camada Vermelha (A mais grossa, fica no fundo) */}
-                <span className="
-      absolute inset-0 -z-20
-      text-transparent
-      font-extrabold
-      [-webkit-text-stroke:18px_#D62828] md:[-webkit-text-stroke:18px_#D62828]
-      [paint-order:stroke_fill]
-    ">
-                  DuBodi
-                </span>
-
-                {/* 2. Camada Branca (Grossa, fica no meio) */}
-                <span className="
-      absolute inset-0 -z-10
-      text-transparent
-      font-extrabold
-      [-webkit-text-stroke:5px_white] md:[-webkit-text-stroke:7px_white]
-      [paint-order:stroke_fill]
-    ">
-                  DuBodi
-                </span>
-
-                {/* 3. Camada Preta (Fina/Normal, fica na frente) */}
-                <span className="
-      relative z-10
-      text-black
-      font-extrabold
-    ">
-                  DuBodi
-                </span>
-              </span>
-            </h1>
-
-            <p className="text-xl md:text-2xl text-muted-foreground mb-8 max-w-2xl mx-auto font-light">
-              Tradição, Amizade e Excelência Acadêmica em João Monlevade
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button
-                size="lg"
-                className="text-lg font-semibold shadow-lg shadow-primary/20"
-                onClick={() => scrollToSection('about')}
-              >
-                Conheça a Casa
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="text-lg font-semibold"
-                onClick={() => scrollToSection('residents')}
-              >
-                Moradores
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        <button
-          onClick={() => scrollToSection('about')}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-muted-foreground hover:text-primary transition-colors animate-bounce cursor-pointer"
-          aria-label="Rolar para baixo"
-        >
-          <ChevronDown size={40} />
-        </button>
-      </section>
+        <Hero />
 
       {/* --- 2. SOBRE (HISTÓRIA + ESTRUTURA) --- */}
       <section id="about" className="py-24 bg-background">
