@@ -1,6 +1,7 @@
 
 import express from "express";
 import pool, { testarConexao } from "./database.js";
+import rotasPublicas from "./routes/publico.js";
 
 // Criação do servidor
 const app = express();
@@ -41,6 +42,11 @@ app.get("/api/status", async (req, res) => {
         });
     }
 });
+
+
+// Rotas públicas do sistema
+
+app.use("/api", rotasPublicas);
 
 
 // Inicialização do servidor
