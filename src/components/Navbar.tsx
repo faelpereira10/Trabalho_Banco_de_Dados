@@ -13,6 +13,7 @@ export const Navbar = () => {
     { id: "about", label: "A Casa" },
     { id: "gallery", label: "Galeria" },
     { id: "residents", label: "Moradores" },
+    { id: "events", label: "Trajetória" },
     { id: "contact", label: "Contato" },
   ];
 
