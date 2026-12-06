@@ -226,3 +226,20 @@ WHERE C.id_morador = M.id_morador
 AND C.tipo_conta = 'MORADOR'
 AND C.conta_aprovada = TRUE
 AND M.status_hierarquia <> 'Ex-morador';
+
+-- Teste 27: Consultar cadastros de interessados em visitas junto ao quarto desejado    
+
+SELECT I.id_interessado,
+       I.nome_interessado,
+       I.curso_pretendido,
+       I.telefone_whatsapp,
+       I.data_interesse,
+       I.observacao,
+       Q.nome_identificador AS quarto_desejado
+
+FROM INTERESSADO_VISITA I
+LEFT JOIN QUARTO Q
+
+ON I.id_quarto_desejado = Q.id_quarto
+
+ORDER BY I.data_interesse DESC;
