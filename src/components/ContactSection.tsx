@@ -1,4 +1,5 @@
 import { MessageCircle, Instagram, Facebook, MapPin } from "lucide-react";
+import { InterestForm } from "@/components/InterestForm";
 import { Button } from "@/components/ui/button";
 
 export const ContactSection = () => {
@@ -84,7 +85,9 @@ export const ContactSection = () => {
             </div>
           </div>
 
-
+          {/* Formulário de interesse */}
+          <InterestForm />
+          
           {/* Mapa */}
           <div className="rounded-xl overflow-hidden border-2 border-border shadow-lg">
             <iframe

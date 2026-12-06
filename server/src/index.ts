@@ -2,6 +2,7 @@
 import express from "express";
 import pool, { testarConexao } from "./database.js";
 import rotasPublicas from "./routes/publico.js";
+import rotasInteressados from "./routes/interessados.js";
 
 // Criação do servidor
 const app = express();
@@ -11,6 +12,7 @@ const PORT = Number(process.env.PORT) || 3001;
 
 // Permite receber dados no formato JSON
 app.use(express.json());
+
 
 
 // Rota inicial do servidor
@@ -45,8 +47,10 @@ app.get("/api/status", async (req, res) => {
 
 
 // Rotas públicas do sistema
-
 app.use("/api", rotasPublicas);
+
+// Rotas de interessados
+app.use("/api", rotasInteressados);
 
 
 // Inicialização do servidor
