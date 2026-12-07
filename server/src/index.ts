@@ -1,3 +1,5 @@
+import rotasMoradores from "./routes/moradores.js";
+import rotasQuartos from "./routes/quartos.js";
 import rotasGestao from "./routes/gestao.js";
 import express from "express";
 import session from "express-session";
@@ -147,6 +149,10 @@ app.use("/api", rotasPublicas);
 app.use("/api", rotasInteressados);
 
 app.use("/api", rotasAuth);
+
+app.use("/api", rotasQuartos);
+
+app.use("/api", rotasMoradores);
 
 app.use("/api", rotasGestao);
 

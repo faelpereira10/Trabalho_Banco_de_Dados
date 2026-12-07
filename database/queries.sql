@@ -170,6 +170,24 @@ SELECT vagas_disponiveis
 FROM vw_vagas_quartos
 WHERE id_quarto = $1;
 
+-- 2.7. Excluir um quarto
+-- A exclusão será bloqueada pelas chaves estrangeiras
+-- caso existam moradores ou interessados vinculados.
+
+DELETE FROM QUARTO
+WHERE id_quarto = $1
+RETURNING id_quarto;
+
+
+-- 2.8. Bloquear um quarto durante uma transação
+-- Utilizado nas operações de alteração de capacidade
+-- e vinculação de moradores.
+
+SELECT id_quarto
+FROM QUARTO
+WHERE id_quarto = $1
+FOR UPDATE;
+
 
 -- =====================================================
 -- 3. GESTÃO DE MORADORES
@@ -341,7 +359,79 @@ SET status_hierarquia = 'Calouro',
 WHERE id_morador = $1
 AND status_hierarquia = 'Semi Bixo';
 
+-- 3.16. Consultar integrantes juntamente com seus quartos
 
+SELECT M.id_morador,
+       M.nome_completo,
+       M.apelido,
+       M.curso,
+       M.status_hierarquia,
+       M.id_quarto,
+       Q.nome_identificador AS nome_quarto
+
+FROM MORADOR M
+
+LEFT JOIN QUARTO Q
+
+ON M.id_quarto = Q.id_quarto;
+
+
+-- 3.17. Bloquear um morador durante uma transação
+-- Utilizado para edição, transferência e mudanças
+-- de hierarquia.
+
+SELECT *
+FROM MORADOR
+WHERE id_morador = $1
+FOR UPDATE;
+
+-- =====================================================
+-- 3.18. Exclusão definitiva de um morador
+-- Operação exclusiva da conta ADMIN.
+-- Executar na mesma transação.
+-- =====================================================
+
+BEGIN;
+
+
+SELECT id_morador
+FROM MORADOR
+WHERE id_morador = $1
+FOR UPDATE;
+
+
+UPDATE CONTA_ACESSO
+SET tipo_conta = 'VISITANTE',
+    conta_aprovada = FALSE,
+    id_morador = NULL,
+    id_aprovador = NULL
+WHERE id_morador = $1;
+
+
+UPDATE CONTA_ACESSO
+SET id_aprovador = NULL
+WHERE id_aprovador = $1;
+
+
+DELETE FROM PARTICIPACAO_EVENTO
+WHERE id_morador = $1;
+
+
+UPDATE EVENTO
+SET id_morador_moderador = NULL
+WHERE id_morador_moderador = $1;
+
+
+UPDATE DEPOIMENTO
+SET id_morador_moderador = NULL
+WHERE id_morador_moderador = $1;
+
+
+DELETE FROM MORADOR
+WHERE id_morador = $1;
+
+
+COMMIT;
 -- =====================================================
 -- 4. CONTAS DE ACESSO
 -- Cadastro, autenticação e aprovação

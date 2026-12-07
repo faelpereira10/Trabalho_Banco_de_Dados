@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 
 import bcrypt from "bcryptjs";
@@ -6,23 +5,19 @@ import bcrypt from "bcryptjs";
 import pool from "../database.js";
 
 import {
-    exigirAutenticacao,
-    exigirAdministrador
+  exigirAutenticacao,
+  exigirAdministrador,
 } from "../middlewares/autenticacao.js";
 
-
 const router = Router();
-
 
 // =====================================================
 // 1. CONSULTAR MORADORES SEM CONTA VINCULADA
 // =====================================================
 
 router.get("/auth/moradores-disponiveis", async (req, res) => {
-
-    try {
-
-        const resultado = await pool.query(`
+  try {
+    const resultado = await pool.query(`
 
             SELECT M.id_morador,
                    M.nome_completo,
@@ -46,138 +41,95 @@ router.get("/auth/moradores-disponiveis", async (req, res) => {
 
         `);
 
+    res.json(resultado.rows);
+  } catch (erro) {
+    console.error("Erro ao consultar moradores:", erro);
 
-        res.json(resultado.rows);
-
-    } catch (erro) {
-
-        console.error("Erro ao consultar moradores:", erro);
-
-        res.status(500).json({
-            mensagem: "Erro ao consultar moradores disponíveis."
-        });
-
-    }
-
+    res.status(500).json({
+      mensagem: "Erro ao consultar moradores disponíveis.",
+    });
+  }
 });
-
 
 // =====================================================
 // 2. CADASTRAR UMA CONTA
 // =====================================================
 
 router.post("/auth/cadastro", async (req, res) => {
+  try {
+    const { nome_exibicao, email, senha, tipo_conta, id_morador } =
+      req.body ?? {};
 
-    try {
+    // =============================================
+    // VALIDAR OS CAMPOS OBRIGATÓRIOS
+    // =============================================
 
-        const {
-            nome_exibicao,
-            email,
-            senha,
-            tipo_conta,
-            id_morador
-        } = req.body ?? {};
+    if (
+      typeof nome_exibicao !== "string" ||
+      typeof email !== "string" ||
+      typeof senha !== "string" ||
+      !nome_exibicao.trim() ||
+      !email.trim()
+    ) {
+      res.status(400).json({
+        mensagem: "Preencha todos os campos obrigatórios.",
+      });
 
+      return;
+    }
 
-        // =============================================
-        // VALIDAR OS CAMPOS OBRIGATÓRIOS
-        // =============================================
+    const nome = nome_exibicao.trim();
 
-        if (
+    const emailNormalizado = email.trim().toLowerCase();
 
-            typeof nome_exibicao !== "string" ||
+    // Validar tamanho dos campos
 
-            typeof email !== "string" ||
+    if (nome.length > 150 || emailNormalizado.length > 150) {
+      res.status(400).json({
+        mensagem: "Nome ou e-mail excede o tamanho permitido.",
+      });
 
-            typeof senha !== "string" ||
+      return;
+    }
 
-            !nome_exibicao.trim() ||
+    // Validar formato do e-mail
 
-            !email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNormalizado)) {
+      res.status(400).json({
+        mensagem: "Informe um e-mail válido.",
+      });
 
-        ) {
+      return;
+    }
 
-            res.status(400).json({
-                mensagem: "Preencha todos os campos obrigatórios."
-            });
+    // Validar tamanho da senha
+    // bcrypt possui limite de 72 bytes
 
-            return;
+    if (senha.length < 8 || Buffer.byteLength(senha, "utf8") > 72) {
+      res.status(400).json({
+        mensagem:
+          "A senha deve possuir no mínimo 8 caracteres e no máximo 72 bytes.",
+      });
 
-        }
+      return;
+    }
 
+    // Validar tipo de conta
 
-        const nome = nome_exibicao.trim();
+    if (tipo_conta !== "VISITANTE" && tipo_conta !== "MORADOR") {
+      res.status(400).json({
+        mensagem: "Tipo de conta inválido.",
+      });
 
-        const emailNormalizado = email.trim().toLowerCase();
+      return;
+    }
 
+    // =============================================
+    // VERIFICAR SE O E-MAIL JÁ ESTÁ CADASTRADO
+    // =============================================
 
-        // Validar tamanho dos campos
-
-        if (
-            nome.length > 150 ||
-            emailNormalizado.length > 150
-        ) {
-
-            res.status(400).json({
-                mensagem: "Nome ou e-mail excede o tamanho permitido."
-            });
-
-            return;
-
-        }
-
-
-        // Validar formato do e-mail
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNormalizado)) {
-
-            res.status(400).json({
-                mensagem: "Informe um e-mail válido."
-            });
-
-            return;
-
-        }
-
-
-        // Validar tamanho da senha
-        // bcrypt possui limite de 72 bytes
-
-        if (
-            senha.length < 8 ||
-            Buffer.byteLength(senha, "utf8") > 72
-        ) {
-
-            res.status(400).json({
-                mensagem: "A senha deve possuir no mínimo 8 caracteres e no máximo 72 bytes."
-            });
-
-            return;
-
-        }
-
-
-        // Validar tipo de conta
-
-        if (
-            tipo_conta !== "VISITANTE" &&
-            tipo_conta !== "MORADOR"
-        ) {
-
-            res.status(400).json({
-                mensagem: "Tipo de conta inválido."
-            });
-
-            return;
-
-        }
-
-
-        // =============================================
-        // VERIFICAR SE O E-MAIL JÁ ESTÁ CADASTRADO
-        // =============================================
-
-        const contaExistente = await pool.query(`
+    const contaExistente = await pool.query(
+      `
 
             SELECT id_conta
 
@@ -185,45 +137,39 @@ router.post("/auth/cadastro", async (req, res) => {
 
             WHERE email = $1
 
-        `, [emailNormalizado]);
+        `,
+      [emailNormalizado],
+    );
 
+    if (contaExistente.rows.length > 0) {
+      res.status(409).json({
+        mensagem: "Já existe uma conta com esse e-mail.",
+      });
 
-        if (contaExistente.rows.length > 0) {
+      return;
+    }
 
-            res.status(409).json({
-                mensagem: "Já existe uma conta com esse e-mail."
-            });
+    // =============================================
+    // GERAR O HASH DA SENHA
+    // =============================================
 
-            return;
+    const senhaHash = await bcrypt.hash(senha, 12);
 
-        }
+    // =============================================
+    // CADASTRO DE VISITANTE
+    // =============================================
 
+    if (tipo_conta === "VISITANTE") {
+      if (id_morador != null) {
+        res.status(400).json({
+          mensagem: "Visitantes não devem possuir vínculo com um morador.",
+        });
 
-        // =============================================
-        // GERAR O HASH DA SENHA
-        // =============================================
+        return;
+      }
 
-        const senhaHash = await bcrypt.hash(senha, 12);
-
-
-        // =============================================
-        // CADASTRO DE VISITANTE
-        // =============================================
-
-        if (tipo_conta === "VISITANTE") {
-
-            if (id_morador != null) {
-
-                res.status(400).json({
-                    mensagem: "Visitantes não devem possuir vínculo com um morador."
-                });
-
-                return;
-
-            }
-
-
-            await pool.query(`
+      await pool.query(
+        `
 
                 INSERT INTO CONTA_ACESSO
 
@@ -249,54 +195,40 @@ router.post("/auth/cadastro", async (req, res) => {
 
                 )
 
-            `, [
-                nome,
-                emailNormalizado,
-                senhaHash
-            ]);
+            `,
+        [nome, emailNormalizado, senhaHash],
+      );
 
+      res.status(201).json({
+        mensagem: "Conta de visitante cadastrada com sucesso!",
 
-            res.status(201).json({
+        conta_aprovada: true,
+      });
 
-                mensagem: "Conta de visitante cadastrada com sucesso!",
+      return;
+    }
 
-                conta_aprovada: true
+    // =============================================
+    // CADASTRO DE MORADOR
+    // =============================================
 
-            });
+    if (
+      typeof id_morador !== "number" ||
+      !Number.isInteger(id_morador) ||
+      id_morador <= 0 ||
+      id_morador > 2147483647
+    ) {
+      res.status(400).json({
+        mensagem: "Selecione um morador válido.",
+      });
 
-            return;
+      return;
+    }
 
-        }
+    // Verifica o vínculo e realiza a inserção
 
-
-        // =============================================
-        // CADASTRO DE MORADOR
-        // =============================================
-
-        if (
-
-            typeof id_morador !== "number" ||
-
-            !Number.isInteger(id_morador) ||
-
-            id_morador <= 0 ||
-
-            id_morador > 2147483647
-
-        ) {
-
-            res.status(400).json({
-                mensagem: "Selecione um morador válido."
-            });
-
-            return;
-
-        }
-
-
-        // Verifica o vínculo e realiza a inserção
-
-        const resultado = await pool.query(`
+    const resultado = await pool.query(
+      `
 
             INSERT INTO CONTA_ACESSO
 
@@ -338,108 +270,79 @@ router.post("/auth/cadastro", async (req, res) => {
 
             RETURNING id_conta
 
-        `, [
-            nome,
-            emailNormalizado,
-            senhaHash,
-            id_morador
-        ]);
+        `,
+      [nome, emailNormalizado, senhaHash, id_morador],
+    );
 
+    if (resultado.rowCount === 0) {
+      res.status(409).json({
+        mensagem: "Morador indisponível para vinculação.",
+      });
 
-        if (resultado.rowCount === 0) {
-
-            res.status(409).json({
-                mensagem: "Morador indisponível para vinculação."
-            });
-
-            return;
-
-        }
-
-
-        res.status(201).json({
-
-            mensagem: "Conta cadastrada! Aguarde a aprovação de um morador autorizado.",
-
-            conta_aprovada: false
-
-        });
-
-
-    } catch (erro) {
-
-        // Código 23505: violação de UNIQUE no PostgreSQL
-
-        if (
-            typeof erro === "object" &&
-            erro !== null &&
-            "code" in erro &&
-            erro.code === "23505"
-        ) {
-
-            res.status(409).json({
-                mensagem: "E-mail ou morador já vinculado a outra conta."
-            });
-
-            return;
-
-        }
-
-
-        console.error("Erro ao cadastrar conta:", erro);
-
-        res.status(500).json({
-            mensagem: "Não foi possível realizar o cadastro."
-        });
-
+      return;
     }
 
-});
+    res.status(201).json({
+      mensagem:
+        "Conta cadastrada! Aguarde a aprovação de um morador autorizado.",
 
+      conta_aprovada: false,
+    });
+  } catch (erro) {
+    // Código 23505: violação de UNIQUE no PostgreSQL
+
+    if (
+      typeof erro === "object" &&
+      erro !== null &&
+      "code" in erro &&
+      erro.code === "23505"
+    ) {
+      res.status(409).json({
+        mensagem: "E-mail ou morador já vinculado a outra conta.",
+      });
+
+      return;
+    }
+
+    console.error("Erro ao cadastrar conta:", erro);
+
+    res.status(500).json({
+      mensagem: "Não foi possível realizar o cadastro.",
+    });
+  }
+});
 
 // =====================================================
 // 3. REALIZAR LOGIN
 // =====================================================
 
 router.post("/auth/login", async (req, res) => {
+  try {
+    const { email, senha } = req.body ?? {};
 
-    try {
+    // Validar os dados recebidos
 
-        const { email, senha } = req.body ?? {};
+    if (
+      typeof email !== "string" ||
+      typeof senha !== "string" ||
+      !email.trim() ||
+      !senha ||
+      email.trim().length > 150 ||
+      Buffer.byteLength(senha, "utf8") > 72
+    ) {
+      res.status(400).json({
+        mensagem: "Informe um e-mail e uma senha válidos.",
+      });
 
+      return;
+    }
 
-        // Validar os dados recebidos
+    // =============================================
+    // BUSCAR A CONTA NO BANCO
+    // =============================================
 
-        if (
-
-            typeof email !== "string" ||
-
-            typeof senha !== "string" ||
-
-            !email.trim() ||
-
-            !senha ||
-
-            email.trim().length > 150 ||
-
-            Buffer.byteLength(senha, "utf8") > 72
-
-        ) {
-
-            res.status(400).json({
-                mensagem: "Informe um e-mail e uma senha válidos."
-            });
-
-            return;
-
-        }
-
-
-        // =============================================
-        // BUSCAR A CONTA NO BANCO
-        // =============================================
-
-        const resultado = await pool.query(`
+    const resultado = await pool.query(
+      `
 
             SELECT C.id_conta,
                    C.nome_exibicao,
@@ -458,181 +361,130 @@ router.post("/auth/login", async (req, res) => {
 
             WHERE C.email = $1
 
-        `, [email.trim().toLowerCase()]);
-
-
-        if (resultado.rows.length === 0) {
-
-            res.status(401).json({
-                mensagem: "E-mail ou senha incorretos."
-            });
-
-            return;
-
-        }
-
-
-        const conta = resultado.rows[0];
-
-
-        // =============================================
-        // VERIFICAR A SENHA
-        // =============================================
-
-        const senhaValida = await bcrypt.compare(
-            senha,
-            conta.senha_hash
-        );
-
-
-        if (!senhaValida) {
-
-            res.status(401).json({
-                mensagem: "E-mail ou senha incorretos."
-            });
-
-            return;
-
-        }
-
-
-        // =============================================
-        // VERIFICAR A APROVAÇÃO
-        // =============================================
-
-        if (!conta.conta_aprovada) {
-
-            res.status(403).json({
-                mensagem: "Sua conta ainda aguarda aprovação."
-            });
-
-            return;
-
-        }
-
-
-        // Impede acesso por vínculos de moradores inativos
-
-        if (
-
-            conta.tipo_conta === "MORADOR" &&
-
-            (
-                !conta.id_morador ||
-                !conta.status_hierarquia ||
-                conta.status_hierarquia === "Ex-morador"
-            )
-
-        ) {
-
-            res.status(403).json({
-                mensagem: "Esta conta não possui vínculo com um morador ativo."
-            });
-
-            return;
-
-        }
-
-
-        // =============================================
-        // CRIAR UMA NOVA SESSÃO
-        // =============================================
-
-        await new Promise<void>((resolve, reject) => {
-
-            req.session.regenerate((erro) => {
-
-                if (erro) {
-
-                    reject(erro);
-
-                } else {
-
-                    resolve();
-
-                }
-
-            });
-
-        });
-
-
-        req.session.id_conta = conta.id_conta;
-
-
-        // Salva a sessão antes de retornar a resposta
-
-        await new Promise<void>((resolve, reject) => {
-
-            req.session.save((erro) => {
-
-                if (erro) {
-
-                    reject(erro);
-
-                } else {
-
-                    resolve();
-
-                }
-
-            });
-
-        });
-
-
-        // Retorna somente informações permitidas
-
-        res.json({
-
-            mensagem: "Login realizado com sucesso!",
-
-            usuario: {
-
-                id_conta: conta.id_conta,
-
-                nome_exibicao: conta.nome_exibicao,
-
-                email: conta.email,
-
-                tipo_conta: conta.tipo_conta,
-
-                conta_aprovada: conta.conta_aprovada,
-
-                id_morador: conta.id_morador,
-
-                administrador: conta.tipo_conta === "MORADOR"
-
-            }
-
-        });
-
-
-    } catch (erro) {
-
-        console.error("Erro ao realizar login:", erro);
-
-        res.status(500).json({
-            mensagem: "Não foi possível realizar o login."
-        });
-
+        `,
+      [email.trim().toLowerCase()],
+    );
+
+    if (resultado.rows.length === 0) {
+      res.status(401).json({
+        mensagem: "E-mail ou senha incorretos.",
+      });
+
+      return;
     }
 
-});
+    const conta = resultado.rows[0];
 
+    // =============================================
+    // VERIFICAR A SENHA
+    // =============================================
+
+    const senhaValida = await bcrypt.compare(senha, conta.senha_hash);
+
+    if (!senhaValida) {
+      res.status(401).json({
+        mensagem: "E-mail ou senha incorretos.",
+      });
+
+      return;
+    }
+
+    // =============================================
+    // VERIFICAR A APROVAÇÃO
+    // =============================================
+
+    if (!conta.conta_aprovada) {
+      res.status(403).json({
+        mensagem: "Sua conta ainda aguarda aprovação.",
+      });
+
+      return;
+    }
+
+    // Impede acesso por vínculos de moradores inativos
+
+    if (
+      conta.tipo_conta === "MORADOR" &&
+      (!conta.id_morador ||
+        !conta.status_hierarquia ||
+        conta.status_hierarquia === "Ex-morador")
+    ) {
+      res.status(403).json({
+        mensagem: "Esta conta não possui vínculo com um morador ativo.",
+      });
+
+      return;
+    }
+
+    // =============================================
+    // CRIAR UMA NOVA SESSÃO
+    // =============================================
+
+    await new Promise<void>((resolve, reject) => {
+      req.session.regenerate((erro) => {
+        if (erro) {
+          reject(erro);
+        } else {
+          resolve();
+        }
+      });
+    });
+
+    req.session.id_conta = conta.id_conta;
+
+    // Salva a sessão antes de retornar a resposta
+
+    await new Promise<void>((resolve, reject) => {
+      req.session.save((erro) => {
+        if (erro) {
+          reject(erro);
+        } else {
+          resolve();
+        }
+      });
+    });
+
+    // Retorna somente informações permitidas
+
+    res.json({
+      mensagem: "Login realizado com sucesso!",
+
+      usuario: {
+        id_conta: conta.id_conta,
+
+        nome_exibicao: conta.nome_exibicao,
+
+        email: conta.email,
+
+        tipo_conta: conta.tipo_conta,
+
+        conta_aprovada: conta.conta_aprovada,
+
+        id_morador: conta.id_morador,
+
+        administrador:
+          conta.tipo_conta === "MORADOR" || conta.tipo_conta === "ADMIN",
+
+        admin: conta.tipo_conta === "ADMIN",
+      },
+    });
+  } catch (erro) {
+    console.error("Erro ao realizar login:", erro);
+
+    res.status(500).json({
+      mensagem: "Não foi possível realizar o login.",
+    });
+  }
+});
 
 // =====================================================
 // 4. CONSULTAR O USUÁRIO AUTENTICADO
 // =====================================================
 
-router.get(
-    "/auth/me",
-    exigirAutenticacao,
-    async (req, res) => {
-
-        try {
-
-            const resultado = await pool.query(`
+router.get("/auth/me", exigirAutenticacao, async (req, res) => {
+  try {
+    const resultado = await pool.query(
+      `
 
                 SELECT C.id_conta,
                        C.nome_exibicao,
@@ -656,6 +508,8 @@ router.get(
 
                     C.tipo_conta = 'VISITANTE'
 
+                    OR C.tipo_conta = 'ADMIN'
+
                     OR (
 
                         C.tipo_conta = 'MORADOR'
@@ -666,115 +520,87 @@ router.get(
 
                 )
 
-            `, [req.session.id_conta]);
+            `,
+      [req.session.id_conta],
+    );
 
+    if (resultado.rows.length === 0) {
+      res.status(401).json({
+        mensagem: "Conta não autorizada.",
+      });
 
-            if (resultado.rows.length === 0) {
-
-                res.status(401).json({
-                    mensagem: "Conta não autorizada."
-                });
-
-                return;
-
-            }
-
-
-            const conta = resultado.rows[0];
-
-
-            res.json({
-
-                usuario: {
-
-                    id_conta: conta.id_conta,
-
-                    nome_exibicao: conta.nome_exibicao,
-
-                    email: conta.email,
-
-                    tipo_conta: conta.tipo_conta,
-
-                    conta_aprovada: conta.conta_aprovada,
-
-                    id_morador: conta.id_morador,
-
-                    administrador: conta.tipo_conta === "MORADOR"
-
-                }
-
-            });
-
-        } catch (erro) {
-
-            console.error("Erro ao consultar sessão:", erro);
-
-            res.status(500).json({
-                mensagem: "Erro ao consultar usuário."
-            });
-
-        }
-
+      return;
     }
-);
 
+    const conta = resultado.rows[0];
+
+    res.json({
+      usuario: {
+        id_conta: conta.id_conta,
+
+        nome_exibicao: conta.nome_exibicao,
+
+        email: conta.email,
+
+        tipo_conta: conta.tipo_conta,
+
+        conta_aprovada: conta.conta_aprovada,
+
+        id_morador: conta.id_morador,
+
+        administrador:
+          conta.tipo_conta === "MORADOR" || conta.tipo_conta === "ADMIN",
+
+        admin: conta.tipo_conta === "ADMIN",
+      },
+    });
+  } catch (erro) {
+    console.error("Erro ao consultar sessão:", erro);
+
+    res.status(500).json({
+      mensagem: "Erro ao consultar usuário.",
+    });
+  }
+});
 
 // =====================================================
 // 5. REALIZAR LOGOUT
 // =====================================================
 
 router.post("/auth/logout", (req, res) => {
+  req.session.destroy((erro) => {
+    if (erro) {
+      console.error("Erro ao encerrar sessão:", erro);
 
-    req.session.destroy((erro) => {
+      res.status(500).json({
+        mensagem: "Não foi possível encerrar a sessão.",
+      });
 
-        if (erro) {
+      return;
+    }
 
-            console.error("Erro ao encerrar sessão:", erro);
+    // Remove o cookie do navegador
 
-            res.status(500).json({
-                mensagem: "Não foi possível encerrar a sessão."
-            });
-
-            return;
-
-        }
-
-
-        // Remove o cookie do navegador
-
-        res.clearCookie("dubodi.sid", {
-            path: "/"
-        });
-
-
-        res.json({
-            mensagem: "Logout realizado com sucesso!"
-        });
-
+    res.clearCookie("dubodi.sid", {
+      path: "/",
     });
 
+    res.json({
+      mensagem: "Logout realizado com sucesso!",
+    });
+  });
 });
-
 
 // =====================================================
 // 6. VERIFICAR ACESSO ADMINISTRATIVO
 // =====================================================
 
-router.get(
-    "/auth/verificar-admin",
-    exigirAdministrador,
-    (req, res) => {
+router.get("/auth/verificar-admin", exigirAdministrador, (req, res) => {
+  res.json({
+    mensagem: "Acesso administrativo autorizado.",
 
-        res.json({
-
-            mensagem: "Acesso administrativo autorizado.",
-
-            administrador: true
-
-        });
-
-    }
-);
-
+    administrador: true,
+  });
+});
 
 export default router;

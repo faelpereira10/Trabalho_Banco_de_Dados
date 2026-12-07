@@ -65,8 +65,12 @@ CREATE TABLE CONTA_ACESSO (
     FOREIGN KEY (id_morador) REFERENCES MORADOR(id_morador),
     FOREIGN KEY (id_aprovador) REFERENCES MORADOR(id_morador),
 
-    CHECK (tipo_conta IN ('VISITANTE', 'MORADOR'))
+    CHECK (tipo_conta IN ('VISITANTE', 'MORADOR', 'ADMIN'))
 );
+
+CREATE UNIQUE INDEX unica_conta_institucional
+ON CONTA_ACESSO (tipo_conta)
+WHERE tipo_conta = 'ADMIN';
 
 
 -- Tabela EVENTO
@@ -141,4 +145,16 @@ CREATE TABLE INTERESSADO_VISITA (
 
     FOREIGN KEY (id_quarto_desejado)
         REFERENCES QUARTO(id_quarto)
+);
+
+
+ALTER TABLE CONTA_ACESSO
+ADD CONSTRAINT conta_admin_check
+CHECK (
+    tipo_conta <> 'ADMIN'
+    OR (
+        id_morador IS NULL
+        AND id_aprovador IS NULL
+        AND conta_aprovada = TRUE
+    )
 );
