@@ -1,4 +1,4 @@
-
+import rotasGestao from "./routes/gestao.js";
 import express from "express";
 import session from "express-session";
 
@@ -8,7 +8,6 @@ import rotasPublicas from "./routes/publico.js";
 import rotasInteressados from "./routes/interessados.js";
 import rotasAuth from "./routes/auth.js";
 
-
 // =====================================================
 // CONFIGURAÇÃO DO SERVIDOR
 // =====================================================
@@ -17,24 +16,17 @@ const app = express();
 
 const PORT = Number(process.env.PORT) || 3001;
 
-
 // Verifica o segredo utilizado nas sessões
 
 const sessionSecret = process.env.SESSION_SECRET;
 
 if (!sessionSecret || sessionSecret.length < 32) {
-
-    throw new Error(
-        "Configure um SESSION_SECRET seguro no arquivo .env."
-    );
-
+  throw new Error("Configure um SESSION_SECRET seguro no arquivo .env.");
 }
-
 
 // Permite receber dados no formato JSON
 
 app.use(express.json());
-
 
 // =====================================================
 // PROTEÇÃO BÁSICA CONTRA REQUISIÇÕES DE OUTRAS ORIGENS
@@ -43,133 +35,100 @@ app.use(express.json());
 // Configuração destinada ao ambiente local de desenvolvimento
 
 const origensPermitidas = [
+  "http://localhost:8080",
 
-    "http://localhost:8080",
+  "http://127.0.0.1:8080",
 
-    "http://127.0.0.1:8080",
+  `http://localhost:${PORT}`,
 
-    `http://localhost:${PORT}`,
-
-    `http://127.0.0.1:${PORT}`
-
+  `http://127.0.0.1:${PORT}`,
 ];
 
-
 app.use("/api", (req, res, next) => {
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+    const origem = req.get("Origin");
 
-    if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+    if (origem && !origensPermitidas.includes(origem)) {
+      res.status(403).json({
+        mensagem: "Origem da requisição não autorizada.",
+      });
 
-        const origem = req.get("Origin");
-
-        if (origem && !origensPermitidas.includes(origem)) {
-
-            res.status(403).json({
-                mensagem: "Origem da requisição não autorizada."
-            });
-
-            return;
-
-        }
-
+      return;
     }
+  }
 
-    next();
-
+  next();
 });
-
 
 // =====================================================
 // CONFIGURAÇÃO DAS SESSÕES
 // =====================================================
 
-app.use(session({
-
+app.use(
+  session({
     // Nome do cookie da aplicação
 
     name: "dubodi.sid",
-
 
     // Segredo usado para assinar o cookie
 
     secret: sessionSecret,
 
-
     // Não salva novamente sessões que não foram alteradas
 
     resave: false,
-
 
     // Não cria sessões vazias para visitantes
 
     saveUninitialized: false,
 
-
     // Configurações do cookie
 
     cookie: {
+      httpOnly: true,
 
-        httpOnly: true,
+      secure: false,
 
-        secure: false,
+      sameSite: "lax",
 
-        sameSite: "lax",
-
-        maxAge: 1000 * 60 * 60 * 24
-
-    }
-
-}));
-
+      maxAge: 1000 * 60 * 60 * 24,
+    },
+  }),
+);
 
 // =====================================================
 // ROTA INICIAL
 // =====================================================
 
 app.get("/", (req, res) => {
-
-    res.json({
-        mensagem: "Back-end da República DuBodi funcionando!"
-    });
-
+  res.json({
+    mensagem: "Back-end da República DuBodi funcionando!",
+  });
 });
-
 
 // =====================================================
 // VERIFICAR CONEXÃO COM O BANCO
 // =====================================================
 
 app.get("/api/status", async (req, res) => {
+  try {
+    await pool.query("SELECT 1");
 
-    try {
+    res.json({
+      status: "online",
 
-        await pool.query("SELECT 1");
+      mensagem: "Conexão realizada com sucesso!",
+    });
+  } catch (erro) {
+    console.error("Erro na conexão:", erro);
 
+    res.status(500).json({
+      status: "offline",
 
-        res.json({
-
-            status: "online",
-
-            mensagem: "Conexão realizada com sucesso!"
-
-        });
-
-    } catch (erro) {
-
-        console.error("Erro na conexão:", erro);
-
-
-        res.status(500).json({
-
-            status: "offline",
-
-            mensagem: "Erro ao conectar com o banco."
-
-        });
-
-    }
-
+      mensagem: "Erro ao conectar com o banco.",
+    });
+  }
 });
-
 
 // =====================================================
 // ROTAS DO SISTEMA
@@ -178,13 +137,10 @@ app.get("/api/status", async (req, res) => {
 // Evita cache das respostas de autenticação
 
 app.use("/api/auth", (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
 
-    res.setHeader("Cache-Control", "no-store");
-
-    next();
-
+  next();
 });
-
 
 app.use("/api", rotasPublicas);
 
@@ -192,37 +148,26 @@ app.use("/api", rotasInteressados);
 
 app.use("/api", rotasAuth);
 
+app.use("/api", rotasGestao);
 
 // =====================================================
 // INICIALIZAÇÃO DO SERVIDOR
 // =====================================================
 
 async function iniciarServidor() {
+  try {
+    await testarConexao();
 
-    try {
+    app.listen(PORT, "127.0.0.1", () => {
+      console.log("Servidor iniciado com sucesso!");
 
-        await testarConexao();
+      console.log(`http://localhost:${PORT}`);
+    });
+  } catch (erro) {
+    console.error("Não foi possível iniciar o servidor.");
 
-
-        app.listen(PORT, "127.0.0.1", () => {
-
-            console.log("Servidor iniciado com sucesso!");
-
-            console.log(`http://localhost:${PORT}`);
-
-        });
-
-    } catch (erro) {
-
-        console.error(
-            "Não foi possível iniciar o servidor."
-        );
-
-        process.exit(1);
-
-    }
-
+    process.exit(1);
+  }
 }
-
 
 iniciarServidor();
