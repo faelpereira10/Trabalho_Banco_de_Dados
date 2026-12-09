@@ -5,24 +5,24 @@ import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import {
-  LogIn,
-  UserPlus,
+  AlertCircle,
   ArrowLeft,
+  CheckCircle2,
   Eye,
   EyeOff,
-  AlertCircle,
-  CheckCircle2,
+  LogIn,
   ShieldCheck,
+  UserPlus,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/AuthContext";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 // =====================================================
 // TIPOS DOS DADOS

@@ -1,35 +1,28 @@
-import { GestaoInteressados } from "@/components/gestao/GestaoInteressados";
-
-import { GestaoDepoimentos } from "@/components/gestao/GestaoDepoimentos";
-
-import { GestaoEventos } from "@/components/gestao/GestaoEventos";
-
+import { Dashboard } from "@/components/gestao/Dashboard";
 import { GestaoContas } from "@/components/gestao/GestaoContas";
-
-import { GestaoMoradores } from "@/components/gestao/GestaoMoradores";import { GestaoQuartos } from "@/components/gestao/GestaoQuartos";
+import { GestaoDepoimentos } from "@/components/gestao/GestaoDepoimentos";
+import { GestaoEventos } from "@/components/gestao/GestaoEventos";
+import { GestaoInteressados } from "@/components/gestao/GestaoInteressados";
+import { GestaoMoradores } from "@/components/gestao/GestaoMoradores";
+import { GestaoQuartos } from "@/components/gestao/GestaoQuartos";
 
 import { useEffect, useState } from "react";
-
 import { Link } from "react-router-dom";
 
 import {
-  LayoutDashboard,
-  BedDouble,
-  Users,
-  ShieldCheck,
-  CalendarDays,
-  MessageSquareQuote,
-  ClipboardList,
   ArrowLeft,
+  BedDouble,
+  CalendarDays,
+  ClipboardList,
+  LayoutDashboard,
+  MessageSquareQuote,
+  ShieldCheck,
+  Users,
 } from "lucide-react";
 
-import { useAuth } from "@/contexts/AuthContext";
-
-import { Dashboard } from "@/components/gestao/Dashboard";
-
 import { Button } from "@/components/ui/button";
-
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuth } from "@/contexts/AuthContext";
 
 // =====================================================
 // MÓDULOS ADMINISTRATIVOS

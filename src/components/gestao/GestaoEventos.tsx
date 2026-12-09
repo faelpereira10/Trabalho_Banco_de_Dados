@@ -2,41 +2,41 @@ import { useEffect, useState } from "react";
 
 import {
   CalendarDays,
-  Plus,
-  Pencil,
-  Trash2,
-  Users,
   Check,
   EyeOff,
-  RefreshCw,
   Loader2,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Users,
 } from "lucide-react";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
 
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogFooter,
-  AlertDialogCancel,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-import { FormEvento } from "@/components/FormEvento";
 import type { DadosEvento } from "@/components/FormEvento";
+import { FormEvento } from "@/components/FormEvento";
 
 // =====================================================
 // TIPOS DOS DADOS

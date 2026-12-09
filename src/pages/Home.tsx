@@ -4,7 +4,7 @@ import { Gallery } from "@/components/Gallery";
 import { Residents } from "@/components/Residents";
 import { Events } from "@/components/Events";
 import { Testimonials } from "@/components/Testimonials";
-import { ContactSection } from "@/components/ContactSection"; // Mantenha seu componente se já existir
+import { ContactSection } from "@/components/ContactSection";
 
 const Home = () => {
   return (

@@ -1,17 +1,17 @@
-import rotasDepoimentos from "./routes/depoimentos.js";
-import rotasEventos from "./routes/eventos.js";
-import rotasContas from "./routes/conta.js";
-import rotasMoradores from "./routes/moradores.js";
-import rotasQuartos from "./routes/quartos.js";
-import rotasGestao from "./routes/gestao.js";
 import express from "express";
 import session from "express-session";
+import rotasContas from "./routes/conta.js";
+import rotasDepoimentos from "./routes/depoimentos.js";
+import rotasEventos from "./routes/eventos.js";
+import rotasGestao from "./routes/gestao.js";
+import rotasMoradores from "./routes/moradores.js";
+import rotasQuartos from "./routes/quartos.js";
 
 import pool, { testarConexao } from "./database.js";
 
-import rotasPublicas from "./routes/publico.js";
-import rotasInteressados from "./routes/interessados.js";
 import rotasAuth from "./routes/auth.js";
+import rotasInteressados from "./routes/interessados.js";
+import rotasPublicas from "./routes/publico.js";
 
 // =====================================================
 // CONFIGURAÇÃO DO SERVIDOR

@@ -1,21 +1,21 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
 import { SolicitarAcesso } from "@/components/SolicitarAcesso";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import {
-  Menu,
-  Home,
   Building2,
-  Images,
-  Users,
   CalendarDays,
-  MessageSquareQuote,
-  Phone,
   ChevronRight,
+  Home,
+  Images,
+  LayoutDashboard,
   LogIn,
   LogOut,
+  Menu,
+  MessageSquareQuote,
+  Phone,
   UserRound,
-  LayoutDashboard,
+  Users,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,9 +25,9 @@ import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetDescription,
   SheetTrigger,
 } from "@/components/ui/sheet";
 
