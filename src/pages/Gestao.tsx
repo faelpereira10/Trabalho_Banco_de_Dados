@@ -1,3 +1,5 @@
+import { GestaoInteressados } from "@/components/gestao/GestaoInteressados";
+
 import { GestaoDepoimentos } from "@/components/gestao/GestaoDepoimentos";
 
 import { GestaoEventos } from "@/components/gestao/GestaoEventos";
@@ -19,7 +21,6 @@ import {
   MessageSquareQuote,
   ClipboardList,
   ArrowLeft,
-  Construction,
 } from "lucide-react";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -79,26 +80,6 @@ const modulos = [
 ];
 
 // =====================================================
-// COMPONENTE TEMPORÁRIO PARA MÓDULOS PENDENTES
-// =====================================================
-
-function ModuloPendente({ titulo }: { titulo: string }) {
-  return (
-    <Card className="border-2 border-dashed border-border">
-      <CardContent className="py-20 px-6 text-center space-y-4">
-        <Construction className="w-16 h-16 text-primary mx-auto" />
-
-        <h2 className="text-2xl font-bold">{titulo}</h2>
-
-        <p className="text-muted-foreground">
-          Este módulo será implementado nas próximas etapas do projeto.
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-// =====================================================
 // PÁGINA DE GESTÃO
 // =====================================================
 
@@ -146,7 +127,7 @@ const Gestao = () => {
         return <GestaoDepoimentos />;
 
       case "interessados":
-        return <ModuloPendente titulo="Gerenciamento de interessados" />;
+        return <GestaoInteressados />;
 
       default:
         return <Dashboard />;
