@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import { SolicitarAcesso } from "@/components/SolicitarAcesso";
 
 import {
   Menu,
@@ -448,6 +449,10 @@ export const Navbar = () => {
                         Painel de Gestão
                       </Button>
                     )}
+
+                    {/* Solicitar vínculo de morador */}
+
+                    {usuario.tipo_conta === "VISITANTE" && <SolicitarAcesso />}
 
                     {/* Botão de logout */}
 

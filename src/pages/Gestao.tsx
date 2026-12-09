@@ -1,3 +1,5 @@
+import { GestaoContas } from "@/components/gestao/GestaoContas";
+
 import { GestaoMoradores } from "@/components/gestao/GestaoMoradores";import { GestaoQuartos } from "@/components/gestao/GestaoQuartos";
 
 import { useEffect, useState } from "react";
@@ -131,7 +133,7 @@ const Gestao = () => {
         return <GestaoMoradores />;
 
       case "contas":
-        return <ModuloPendente titulo="Aprovação de contas" />;
+        return <GestaoContas />;
 
       case "eventos":
         return <ModuloPendente titulo="Gerenciamento de eventos" />;

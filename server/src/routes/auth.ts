@@ -603,4 +603,141 @@ router.get("/auth/verificar-admin", exigirAdministrador, (req, res) => {
   });
 });
 
+// =====================================================
+// 7. SOLICITAR VÍNCULO COM UM MORADOR
+// =====================================================
+
+router.patch("/auth/solicitar-acesso", exigirAutenticacao, async (req, res) => {
+  try {
+    const idConta = req.session.id_conta;
+
+    const idMorador = req.body?.id_morador;
+
+    if (
+      typeof idMorador !== "number" ||
+      !Number.isInteger(idMorador) ||
+      idMorador <= 0 ||
+      idMorador > 2147483647
+    ) {
+      res.status(400).json({
+        mensagem: "Selecione um morador válido.",
+      });
+
+      return;
+    }
+
+    const client = await pool.connect();
+
+    try {
+      await client.query("BEGIN");
+
+      // Verifica e bloqueia o morador
+
+      const morador = await client.query(
+        `
+
+                    SELECT id_morador
+
+                    FROM MORADOR
+
+                    WHERE id_morador = $1
+
+                    AND status_hierarquia <> 'Ex-morador'
+
+                    FOR UPDATE
+
+                `,
+        [idMorador],
+      );
+
+      if (morador.rows.length === 0) {
+        await client.query("ROLLBACK");
+
+        res.status(409).json({
+          mensagem: "Morador indisponível.",
+        });
+
+        return;
+      }
+
+      // Verifica se já existe uma conta vinculada
+
+      const vinculo = await client.query(
+        `
+
+                    SELECT id_conta
+
+                    FROM CONTA_ACESSO
+
+                    WHERE id_morador = $1
+
+                `,
+        [idMorador],
+      );
+
+      if (vinculo.rows.length > 0) {
+        await client.query("ROLLBACK");
+
+        res.status(409).json({
+          mensagem: "O morador já possui uma conta vinculada.",
+        });
+        return;
+      }
+
+      // Converte visitante em morador pendente
+      const resultado = await client.query(
+        `
+
+                    UPDATE CONTA_ACESSO
+                    SET tipo_conta = 'MORADOR',
+                        conta_aprovada = FALSE,
+                        id_morador = $1,
+                        id_aprovador = NULL
+                    WHERE id_conta = $2
+                    AND tipo_conta = 'VISITANTE'
+                    AND conta_aprovada = TRUE
+                    AND id_morador IS NULL
+                    RETURNING id_conta
+                `,
+        [idMorador, idConta],
+      );
+
+      if (resultado.rowCount === 0) {
+        await client.query("ROLLBACK");
+        res.status(403).json({
+          mensagem: "Esta conta não pode solicitar um vínculo.",
+        });
+        return;
+      }
+
+      await client.query("COMMIT");
+
+      res.json({
+        mensagem: "Solicitação enviada! Aguarde a aprovação.",
+      });
+    } catch (erro) {
+      await client.query("ROLLBACK").catch(console.error);
+      throw erro;
+    } finally {
+      client.release();
+    }
+  } catch (erro) {
+    if (
+      typeof erro === "object" &&
+      erro !== null &&
+      "code" in erro &&
+      erro.code === "23505"
+    ) {
+      res.status(409).json({
+        mensagem: "Este morador já possui uma conta vinculada.",
+      });
+      return;
+    }
+    console.error("Erro ao solicitar acesso:", erro);
+    res.status(500).json({
+      mensagem: "Não foi possível enviar a solicitação.",
+    });
+  }
+});
+
 export default router;

@@ -549,9 +549,10 @@ ORDER BY C.data_criacao;
 
 
 -- 4.8. Aprovar uma conta de morador
--- $1 = ID do morador responsável pela aprovação
+-- $1 = ID do aprovador (NULL para ADMIN)
 -- $2 = ID da conta que será aprovada
--- O aprovador deve ser um administrador ativo.
+-- $3 = ID do morador vinculado
+-- Validar autorização e vínculo antes do UPDATE.
 
 UPDATE CONTA_ACESSO
 SET conta_aprovada = TRUE,
@@ -559,11 +560,8 @@ SET conta_aprovada = TRUE,
 WHERE id_conta = $2
 AND tipo_conta = 'MORADOR'
 AND conta_aprovada = FALSE
-AND id_morador <> $1
-AND id_morador IN
-    (SELECT id_morador
-     FROM MORADOR
-     WHERE status_hierarquia <> 'Ex-morador');
+AND id_morador = $3
+RETURNING id_conta;
 
 
 -- 4.9. Retirar o acesso administrativo de um ex-morador
@@ -589,6 +587,73 @@ SELECT C.id_conta,
 FROM CONTA_ACESSO C LEFT JOIN MORADOR M
 ON C.id_aprovador = M.id_morador
 WHERE C.tipo_conta = 'MORADOR';
+
+-- 4.11. Consultar contas de moradores e aprovadores
+
+SELECT C.id_conta,
+       C.nome_exibicao,
+       C.email,
+       C.conta_aprovada,
+       C.data_criacao,
+       C.id_morador,
+       M.apelido,
+       M.status_hierarquia,
+       A.apelido AS aprovador
+
+FROM CONTA_ACESSO C
+
+INNER JOIN MORADOR M
+ON C.id_morador = M.id_morador
+
+LEFT JOIN MORADOR A
+ON C.id_aprovador = A.id_morador
+
+WHERE C.tipo_conta = 'MORADOR'
+
+AND M.status_hierarquia <> 'Ex-morador'
+
+ORDER BY C.conta_aprovada ASC,
+         C.data_criacao ASC;
+
+
+-- 4.12. Recusar solicitação de morador
+
+UPDATE CONTA_ACESSO
+SET tipo_conta = 'VISITANTE',
+    conta_aprovada = TRUE,
+    id_morador = NULL,
+    id_aprovador = NULL
+WHERE id_conta = $1
+AND tipo_conta = 'MORADOR'
+AND conta_aprovada = FALSE;
+
+
+-- 4.13. Revogar acesso administrativo
+
+UPDATE CONTA_ACESSO
+SET tipo_conta = 'VISITANTE',
+    conta_aprovada = TRUE,
+    id_morador = NULL,
+    id_aprovador = NULL
+WHERE id_conta = $1
+AND tipo_conta = 'MORADOR'
+AND conta_aprovada = TRUE;
+
+
+-- 4.14. Solicitar vínculo utilizando conta existente
+-- Validar e bloquear o morador previamente.
+-- $1 = ID do morador
+-- $2 = ID da conta autenticada
+
+UPDATE CONTA_ACESSO
+SET tipo_conta = 'MORADOR',
+    conta_aprovada = FALSE,
+    id_morador = $1,
+    id_aprovador = NULL
+WHERE id_conta = $2
+AND tipo_conta = 'VISITANTE'
+AND conta_aprovada = TRUE
+AND id_morador IS NULL;
 
 
 -- =====================================================
