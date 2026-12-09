@@ -158,3 +158,72 @@ CHECK (
         AND conta_aprovada = TRUE
     )
 );
+
+BEGIN;
+
+ALTER TABLE MORADOR
+ADD CONSTRAINT morador_quarto_check
+CHECK (
+    (
+        status_hierarquia = 'Ex-morador'
+        AND id_quarto IS NULL
+    )
+    OR
+    (
+        status_hierarquia <> 'Ex-morador'
+        AND id_quarto IS NOT NULL
+    )
+);
+
+
+ALTER TABLE MORADOR
+ADD CONSTRAINT morador_saida_check
+CHECK (
+    (
+        status_hierarquia = 'Ex-morador'
+        AND ano_saida IS NOT NULL
+    )
+    OR
+    (
+        status_hierarquia <> 'Ex-morador'
+        AND ano_saida IS NULL
+    )
+);
+
+
+ALTER TABLE MORADOR
+ADD CONSTRAINT morador_aceitacao_check
+CHECK (
+    (
+        status_hierarquia = 'Calouro'
+        AND data_aceitacao IS NULL
+    )
+    OR
+    (
+        status_hierarquia IN (
+            'Semi Bixo',
+            'Morador',
+            'Decano'
+        )
+        AND data_aceitacao IS NOT NULL
+    )
+    OR status_hierarquia = 'Ex-morador'
+);
+
+
+ALTER TABLE CONTA_ACESSO
+ADD CONSTRAINT conta_vinculo_check
+CHECK (
+    (
+        tipo_conta = 'MORADOR'
+        AND id_morador IS NOT NULL
+    )
+    OR
+    (
+        tipo_conta IN ('VISITANTE', 'ADMIN')
+        AND id_morador IS NULL
+        AND id_aprovador IS NULL
+    )
+);
+
+COMMIT;
