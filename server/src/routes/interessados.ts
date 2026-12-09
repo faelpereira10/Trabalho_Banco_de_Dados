@@ -1,6 +1,7 @@
 import { Router } from "express";
 import pool from "../database.js";
 import { exigirAdministrador } from "../middlewares/autenticacao.js";
+import { limitarEnvios } from "../middlewares/limitarRequisicoes.js";
 
 const router = Router();
 
@@ -8,7 +9,7 @@ const router = Router();
 // CADASTRAR INTERESSADO EM MORAR NA REPÚBLICA
 // =====================================================
 
-router.post("/interessados", async (req, res) => {
+router.post("/interessados", limitarEnvios, async (req, res) => {
   try {
     // Recebe os dados enviados pelo formulário
 

@@ -8,6 +8,8 @@ import {
   exigirAdministrador,
 } from "../middlewares/autenticacao.js";
 
+import { limitarEnvios } from "../middlewares/limitarRequisicoes.js";
+
 const router = Router();
 
 // =====================================================
@@ -107,7 +109,7 @@ function validarEvento(dados: any) {
 // 1. CADASTRAR OU SUGERIR EVENTO
 // =====================================================
 
-router.post("/eventos", exigirAutenticacao, async (req, res) => {
+router.post("/eventos", exigirAutenticacao, limitarEnvios, async (req, res) => {
   try {
     const dados = validarEvento(req.body);
 

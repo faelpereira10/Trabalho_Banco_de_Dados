@@ -9,6 +9,11 @@ import {
   exigirAdministrador,
 } from "../middlewares/autenticacao.js";
 
+import {
+    limitarLogin,
+    limitarCadastro
+} from "../middlewares/limitarRequisicoes.js";
+
 const router = Router();
 
 // =====================================================
@@ -55,7 +60,7 @@ router.get("/auth/moradores-disponiveis", async (req, res) => {
 // 2. CADASTRAR UMA CONTA
 // =====================================================
 
-router.post("/auth/cadastro", async (req, res) => {
+router.post("/auth/cadastro", limitarCadastro, async (req, res) => {
   try {
     const { nome_exibicao, email, senha, tipo_conta, id_morador } =
       req.body ?? {};
@@ -316,7 +321,7 @@ router.post("/auth/cadastro", async (req, res) => {
 // 3. REALIZAR LOGIN
 // =====================================================
 
-router.post("/auth/login", async (req, res) => {
+router.post("/auth/login", limitarLogin, async (req, res) => {
   try {
     const { email, senha } = req.body ?? {};
 

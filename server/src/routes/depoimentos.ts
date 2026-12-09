@@ -8,6 +8,8 @@ import {
   exigirAdministrador,
 } from "../middlewares/autenticacao.js";
 
+import { limitarEnvios } from "../middlewares/limitarRequisicoes.js";
+
 const router = Router();
 
 // =====================================================
@@ -83,7 +85,7 @@ function validarDepoimento(dados: any) {
 // 1. ENVIAR UM DEPOIMENTO
 // =====================================================
 
-router.post("/depoimentos", exigirAutenticacao, async (req, res) => {
+router.post("/depoimentos", exigirAutenticacao, limitarEnvios, async (req, res) => {
   try {
     const dados = validarDepoimento(req.body);
 

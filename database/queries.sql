@@ -1028,10 +1028,16 @@ SELECT I.id_interessado,
        I.telefone_whatsapp,
        I.data_interesse,
        I.observacao,
+       I.id_quarto_desejado,
        Q.nome_identificador AS quarto_desejado
-FROM INTERESSADO_VISITA I LEFT JOIN QUARTO Q
+
+FROM INTERESSADO_VISITA I
+
+LEFT JOIN QUARTO Q
 ON I.id_quarto_desejado = Q.id_quarto
-ORDER BY I.data_interesse DESC;
+
+ORDER BY I.data_interesse DESC,
+         I.id_interessado DESC;
 
 
 -- 8.3. Consultar um interessado específico
@@ -1072,4 +1078,31 @@ FROM INTERESSADO_VISITA;
 DELETE FROM INTERESSADO_VISITA
 WHERE id_interessado = $1;
 
+-- 8.8. Atualizar os dados de um interessado
+-- Operação exclusiva do painel administrativo.
+
+UPDATE INTERESSADO_VISITA
+
+SET nome_interessado = $1,
+    curso_pretendido = $2,
+    telefone_whatsapp = $3,
+    observacao = $4,
+    id_quarto_desejado = $5
+
+WHERE id_interessado = $6
+
+AND (
+    $5::INT IS NULL
+
+    OR id_quarto_desejado = $5::INT
+
+    OR EXISTS (
+        SELECT 1
+        FROM vw_vagas_quartos
+        WHERE id_quarto = $5::INT
+        AND vagas_disponiveis > 0
+    )
+)
+
+RETURNING id_interessado;
 
