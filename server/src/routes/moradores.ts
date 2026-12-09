@@ -13,6 +13,18 @@ import {
 const router = Router();
 
 // =====================================================
+// ORDEM DAS HIERARQUIAS
+// =====================================================
+
+const hierarquias = [
+    "Calouro",
+    "Semi Bixo",
+    "Morador",
+    "Decano",
+    "Ex-morador"
+];
+
+// =====================================================
 // PROTEÇÃO ADMINISTRATIVA
 // =====================================================
 
@@ -846,5 +858,367 @@ router.delete("/gestao/moradores/:id", exigirAdmin, async (req, res) => {
     responderErro(res, erro);
   }
 });
+
+// =====================================================
+// 9. PROMOVER OU REGREDIR UM MORADOR
+// =====================================================
+
+router.patch("/gestao/moradores/:id/hierarquia", async (req, res) => {
+
+    try {
+
+        const id = validarId(Number(req.params.id));
+
+        const {
+            direcao,
+            hierarquia_atual,
+            data_aceitacao,
+            ano_saida,
+            id_quarto
+        } = req.body ?? {};
+
+
+        // Validar a direção da mudança
+
+        if (
+            direcao !== "promover" &&
+            direcao !== "regredir"
+        ) {
+
+            throw new ErroOperacao(
+                400,
+                "Direção de alteração inválida."
+            );
+
+        }
+
+
+        const novaHierarquia = await executarTransacao(
+            async (client) => {
+
+                // Verifica e bloqueia o morador
+
+                const morador = await buscarMoradorBloqueado(
+                    client,
+                    id
+                );
+
+
+                const atual = morador.status_hierarquia;
+
+
+                // Evita alterações baseadas em dados desatualizados
+
+                if (atual !== hierarquia_atual) {
+
+                    throw new ErroOperacao(
+                        409,
+                        "A hierarquia foi alterada. Atualize os dados."
+                    );
+
+                }
+
+
+                const indiceAtual = hierarquias.indexOf(atual);
+
+
+                if (indiceAtual === -1) {
+
+                    throw new ErroOperacao(
+                        409,
+                        "Hierarquia atual inválida."
+                    );
+
+                }
+
+
+                // Determina a próxima hierarquia
+
+                const novoIndice = direcao === "promover"
+
+                    ? indiceAtual + 1
+
+                    : indiceAtual - 1;
+
+
+                if (
+                    novoIndice < 0 ||
+                    novoIndice >= hierarquias.length
+                ) {
+
+                    throw new ErroOperacao(
+                        409,
+                        "Essa alteração hierárquica não é permitida."
+                    );
+
+                }
+
+
+                const destino = hierarquias[novoIndice];
+
+                const hoje = new Date();
+
+                const anoAtual = hoje.getFullYear();
+
+
+// =====================================================
+// CALOURO PARA SEMI BIXO
+// =====================================================
+
+                if (
+                    atual === "Calouro" &&
+                    destino === "Semi Bixo"
+                ) {
+
+                    // Valida mês e ano de aceitação
+
+                    if (
+                        typeof data_aceitacao !== "string" ||
+                        !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(data_aceitacao)
+                    ) {
+
+                        throw new ErroOperacao(
+                            400,
+                            "Informe o mês e o ano da aceitação."
+                        );
+
+                    }
+
+
+                    const anoAceitacao = Number(
+                        data_aceitacao.substring(0, 4)
+                    );
+
+
+                    const mesAtual =
+                        `${anoAtual}-` +
+                        String(hoje.getMonth() + 1).padStart(2, "0") +
+                        "-01";
+
+
+                    if (
+                        anoAceitacao < morador.ano_ingresso ||
+                        data_aceitacao > mesAtual
+                    ) {
+
+                        throw new ErroOperacao(
+                            409,
+                            "A data de aceitação deve respeitar o ingresso e não pode ser futura."
+                        );
+
+                    }
+
+
+                    // Consulta 3.8 do queries.sql
+
+                    await client.query(`
+
+                        UPDATE MORADOR
+
+                        SET status_hierarquia = 'Semi Bixo',
+
+                            data_aceitacao = $1
+
+                        WHERE id_morador = $2
+
+                        AND status_hierarquia = 'Calouro'
+
+                    `, [data_aceitacao, id]);
+
+                }
+
+
+// =====================================================
+// DECANO PARA EX-MORADOR
+// =====================================================
+
+                else if (
+                    atual === "Decano" &&
+                    destino === "Ex-morador"
+                ) {
+
+                    // Valida o ano de saída
+
+                    if (
+                        typeof ano_saida !== "number" ||
+                        !Number.isInteger(ano_saida) ||
+                        ano_saida < morador.ano_ingresso ||
+                        ano_saida > anoAtual ||
+                        (
+                            morador.ano_aceitacao != null &&
+                            ano_saida < Number(morador.ano_aceitacao)
+                        )
+                    ) {
+
+                        throw new ErroOperacao(
+                            400,
+                            "Informe um ano de saída válido."
+                        );
+
+                    }
+
+
+                    // Consulta 3.11 do queries.sql
+
+                    await client.query(`
+
+                        UPDATE MORADOR
+
+                        SET status_hierarquia = 'Ex-morador',
+
+                            ano_saida = $1,
+
+                            id_quarto = NULL
+
+                        WHERE id_morador = $2
+
+                        AND status_hierarquia = 'Decano'
+
+                    `, [ano_saida, id]);
+
+
+                    // Retira o acesso administrativo
+                    // Preserva a aprovação anterior da conta
+
+                    await client.query(`
+
+                        UPDATE CONTA_ACESSO
+
+                        SET tipo_conta = 'VISITANTE',
+
+                            id_morador = NULL,
+
+                            id_aprovador = NULL
+
+                        WHERE id_morador = $1
+
+                        AND tipo_conta = 'MORADOR'
+
+                    `, [id]);
+
+                }
+
+
+// =====================================================
+// EX-MORADOR PARA DECANO
+// =====================================================
+
+                else if (
+                    atual === "Ex-morador" &&
+                    destino === "Decano"
+                ) {
+
+                    if (typeof id_quarto !== "number") {
+
+                        throw new ErroOperacao(
+                            400,
+                            "Selecione um quarto disponível."
+                        );
+
+                    }
+
+
+                    const idQuarto = validarId(id_quarto);
+
+
+                    // Bloqueia o quarto e verifica a ocupação
+
+                    await verificarVaga(client, idQuarto);
+
+
+                    // Consulta 3.12 do queries.sql
+
+                    await client.query(`
+
+                        UPDATE MORADOR
+
+                        SET status_hierarquia = 'Decano',
+
+                            ano_saida = NULL,
+
+                            id_quarto = $1
+
+                        WHERE id_morador = $2
+
+                        AND status_hierarquia = 'Ex-morador'
+
+                    `, [idQuarto, id]);
+
+                }
+
+
+// =====================================================
+// SEMI BIXO PARA CALOURO
+// =====================================================
+
+                else if (
+                    atual === "Semi Bixo" &&
+                    destino === "Calouro"
+                ) {
+
+                    // Consulta 3.15 do queries.sql
+
+                    await client.query(`
+
+                        UPDATE MORADOR
+
+                        SET status_hierarquia = 'Calouro',
+
+                            data_aceitacao = NULL
+
+                        WHERE id_morador = $1
+
+                        AND status_hierarquia = 'Semi Bixo'
+
+                    `, [id]);
+
+                }
+
+
+// =====================================================
+// DEMAIS PROMOÇÕES E REGRESSÕES
+// =====================================================
+
+                else {
+
+                    await client.query(`
+
+                        UPDATE MORADOR
+
+                        SET status_hierarquia = $1
+
+                        WHERE id_morador = $2
+
+                        AND status_hierarquia = $3
+
+                    `, [destino, id, atual]);
+
+                }
+
+
+                return destino;
+
+            }
+        );
+
+
+        res.json({
+
+            mensagem:
+                `Hierarquia alterada para ${novaHierarquia} com sucesso!`,
+
+            status_hierarquia: novaHierarquia
+
+        });
+
+
+    } catch (erro) {
+
+        responderErro(res, erro);
+
+    }
+
+});
+
 
 export default router;

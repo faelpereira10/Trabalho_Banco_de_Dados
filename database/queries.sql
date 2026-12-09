@@ -432,6 +432,17 @@ WHERE id_morador = $1;
 
 
 COMMIT;
+
+-- 3.19. Alterar hierarquia sem mudanças adicionais
+-- Validar previamente se a mudança é permitida.
+-- $1 = nova hierarquia
+-- $2 = identificador do morador
+-- $3 = hierarquia atual
+
+UPDATE MORADOR
+SET status_hierarquia = $1
+WHERE id_morador = $2
+AND status_hierarquia = $3;
 -- =====================================================
 -- 4. CONTAS DE ACESSO
 -- Cadastro, autenticação e aprovação
@@ -501,15 +512,24 @@ ON C.id_morador = M.id_morador
 WHERE C.email = $1;
 
 
--- 4.6. Verificar se uma conta possui acesso administrativo
+-- 4.6. Verificar acesso ao painel de gestão
 
-SELECT C.id_conta, C.id_morador
-FROM CONTA_ACESSO C, MORADOR M
-WHERE C.id_morador = M.id_morador
-AND C.id_conta = $1
-AND C.tipo_conta = 'MORADOR'
+SELECT C.id_conta,
+       C.id_morador,
+       C.tipo_conta
+
+FROM CONTA_ACESSO C
+LEFT JOIN MORADOR M
+ON C.id_morador = M.id_morador
+WHERE C.id_conta = $1
 AND C.conta_aprovada = TRUE
-AND M.status_hierarquia <> 'Ex-morador';
+AND (
+    C.tipo_conta = 'ADMIN'
+    OR (
+        C.tipo_conta = 'MORADOR'
+        AND M.status_hierarquia <> 'Ex-morador'
+    )
+);
 
 
 -- 4.7. Consultar contas aguardando aprovação
@@ -553,7 +573,6 @@ AND id_morador IN
 
 UPDATE CONTA_ACESSO
 SET tipo_conta = 'VISITANTE',
-    conta_aprovada = TRUE,
     id_morador = NULL,
     id_aprovador = NULL
 WHERE id_morador = $1
