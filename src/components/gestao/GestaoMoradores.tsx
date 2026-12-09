@@ -42,9 +42,8 @@ import {
   AlertDialogTitle,
   AlertDialogDescription,
   AlertDialogFooter,
-  AlertDialogCancel
+  AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-
 
 // =====================================================
 // TIPOS DOS DADOS
@@ -52,7 +51,13 @@ import {
 
 type Hierarquia = "Calouro" | "Semi Bixo" | "Morador" | "Decano" | "Ex-morador";
 
-const ordemHierarquias: Hierarquia[] = [ "Calouro", "Semi Bixo", "Morador", "Decano", "Ex-morador" ];
+const ordemHierarquias: Hierarquia[] = [
+  "Calouro",
+  "Semi Bixo",
+  "Morador",
+  "Decano",
+  "Ex-morador",
+];
 
 interface Morador {
   id_morador: number;
@@ -60,7 +65,7 @@ interface Morador {
   nome_completo: string;
 
   apelido: string;
- 
+
   curso: string;
 
   ano_ingresso: number;
@@ -265,7 +270,9 @@ export const GestaoMoradores = () => {
 
   const [direcao, setDirecao] = useState<"promover" | "regredir">("promover");
 
-  const [hierarquiaDestino, setHierarquiaDestino] = useState<Hierarquia | null>(null);
+  const [hierarquiaDestino, setHierarquiaDestino] = useState<Hierarquia | null>(
+    null,
+  );
 
   const [anoSaida, setAnoSaida] = useState(String(new Date().getFullYear()));
 
@@ -415,48 +422,28 @@ export const GestaoMoradores = () => {
     setModal("aceitacao");
   }
 
-// =====================================================
-// ABRIR MODAL DE ALTERAÇÃO HIERÁRQUICA
-// =====================================================
+  // =====================================================
+  // ABRIR MODAL DE ALTERAÇÃO HIERÁRQUICA
+  // =====================================================
 
-function abrirHierarquia(
-    morador: Morador,
-    acao: "promover" | "regredir"
-) {
-
-    const indiceAtual = ordemHierarquias.indexOf(
-        morador.status_hierarquia
-    );
-
+  function abrirHierarquia(morador: Morador, acao: "promover" | "regredir") {
+    const indiceAtual = ordemHierarquias.indexOf(morador.status_hierarquia);
 
     if (indiceAtual === -1) {
-        return;
+      return;
     }
 
+    const novoIndice = acao === "promover" ? indiceAtual + 1 : indiceAtual - 1;
 
-    const novoIndice = acao === "promover"
-
-        ? indiceAtual + 1
-
-        : indiceAtual - 1;
-
-
-    if (
-        novoIndice < 0 ||
-        novoIndice >= ordemHierarquias.length
-    ) {
-        return;
+    if (novoIndice < 0 || novoIndice >= ordemHierarquias.length) {
+      return;
     }
-
 
     setMoradorSelecionado(morador);
 
     setDirecao(acao);
 
-    setHierarquiaDestino(
-        ordemHierarquias[novoIndice]
-    );
-
+    setHierarquiaDestino(ordemHierarquias[novoIndice]);
 
     // Limpa os campos adicionais
 
@@ -464,132 +451,85 @@ function abrirHierarquia(
 
     setQuartoDestino("");
 
-    setAnoSaida(
-        String(new Date().getFullYear())
-    );
-
+    setAnoSaida(String(new Date().getFullYear()));
 
     setErroModal("");
 
     setSucesso("");
 
     setModal("hierarquia");
+  }
 
-}
+  // =====================================================
+  // SALVAR ALTERAÇÃO HIERÁRQUICA
+  // =====================================================
 
-
-// =====================================================
-// SALVAR ALTERAÇÃO HIERÁRQUICA
-// =====================================================
-
-async function salvarHierarquia(
-    e: FormEvent<HTMLFormElement>
-) {
-
+  async function salvarHierarquia(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-
-    if (
-        !moradorSelecionado ||
-        !hierarquiaDestino ||
-        salvando
-    ) {
-        return;
+    if (!moradorSelecionado || !hierarquiaDestino || salvando) {
+      return;
     }
 
-
     const dados: Record<string, unknown> = {
+      direcao,
 
-        direcao,
-
-        hierarquia_atual:
-            moradorSelecionado.status_hierarquia
-
+      hierarquia_atual: moradorSelecionado.status_hierarquia,
     };
-
 
     // Calouro para Semi Bixo
 
     if (
-        moradorSelecionado.status_hierarquia === "Calouro" &&
-        hierarquiaDestino === "Semi Bixo"
+      moradorSelecionado.status_hierarquia === "Calouro" &&
+      hierarquiaDestino === "Semi Bixo"
     ) {
+      if (!dataAceitacao) {
+        setErroModal("Informe o mês e o ano da aceitação.");
 
-        if (!dataAceitacao) {
+        return;
+      }
 
-            setErroModal(
-                "Informe o mês e o ano da aceitação."
-            );
-
-            return;
-
-        }
-
-        dados.data_aceitacao =
-            `${dataAceitacao}-01`;
-
+      dados.data_aceitacao = `${dataAceitacao}-01`;
     }
-
 
     // Decano para Ex-morador
 
     if (hierarquiaDestino === "Ex-morador") {
+      const ano = Number(anoSaida);
 
-        const ano = Number(anoSaida);
+      if (
+        !Number.isInteger(ano) ||
+        ano < moradorSelecionado.ano_ingresso ||
+        ano > new Date().getFullYear()
+      ) {
+        setErroModal("Informe um ano de saída válido.");
 
+        return;
+      }
 
-        if (
-            !Number.isInteger(ano) ||
-            ano < moradorSelecionado.ano_ingresso ||
-            ano > new Date().getFullYear()
-        ) {
-
-            setErroModal(
-                "Informe um ano de saída válido."
-            );
-
-            return;
-
-        }
-
-        dados.ano_saida = ano;
-
+      dados.ano_saida = ano;
     }
-
 
     // Ex-morador para Decano
 
-    if (
-        moradorSelecionado.status_hierarquia === "Ex-morador"
-    ) {
+    if (moradorSelecionado.status_hierarquia === "Ex-morador") {
+      if (!quartoDestino) {
+        setErroModal("Selecione um quarto disponível.");
 
-        if (!quartoDestino) {
+        return;
+      }
 
-            setErroModal(
-                "Selecione um quarto disponível."
-            );
-
-            return;
-
-        }
-
-        dados.id_quarto = Number(quartoDestino);
-
+      dados.id_quarto = Number(quartoDestino);
     }
 
-
     await executarOperacao(
+      `/api/gestao/moradores/${moradorSelecionado.id_morador}/hierarquia`,
 
-        `/api/gestao/moradores/${moradorSelecionado.id_morador}/hierarquia`,
+      "PATCH",
 
-        "PATCH",
-
-        dados
-
+      dados,
     );
-
-}
-
+  }
 
   // =====================================================
   // ABRIR MODAL DE EXCLUSÃO
@@ -690,15 +630,13 @@ async function salvarHierarquia(
       // tenha registrado sua saída da república
 
       if (
-          url.endsWith("/hierarquia") &&
-          resultado.status_hierarquia === "Ex-morador" &&
-          usuario?.id_morador === moradorSelecionado?.id_morador
+        url.endsWith("/hierarquia") &&
+        resultado.status_hierarquia === "Ex-morador" &&
+        usuario?.id_morador === moradorSelecionado?.id_morador
       ) {
+        window.location.assign("/");
 
-          window.location.assign("/");
-
-          return;
-
+        return;
       }
       setSucesso(resultado.mensagem || "Operação realizada com sucesso!");
 
@@ -1310,50 +1248,44 @@ async function salvarHierarquia(
                       Aceitação
                     </Button>
                   )}
-                  
-                    {/* Promover hierarquia */}
 
-                    {morador.status_hierarquia !== "Ex-morador" && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-green-500 hover:text-green-500 hover:border-green-500"
-                            disabled={salvando}
-                            onClick={() =>
-                                abrirHierarquia(morador, "promover")
-                            }
-                        >
-                            <ArrowUp className="w-4 h-4 mr-2" />
-                            {morador.status_hierarquia === "Decano"
-                                ? "Registrar saída"
-                                : "Promover"}
-                        </Button>
-                    )}
+                  {/* Promover hierarquia */}
 
-                    {/* Regredir hierarquia */}
+                  {morador.status_hierarquia !== "Ex-morador" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-green-500 hover:text-green-500 hover:border-green-500"
+                      disabled={salvando}
+                      onClick={() => abrirHierarquia(morador, "promover")}
+                    >
+                      <ArrowUp className="w-4 h-4 mr-2" />
+                      {morador.status_hierarquia === "Decano"
+                        ? "Registrar saída"
+                        : "Promover"}
+                    </Button>
+                  )}
 
-                    {morador.status_hierarquia !== "Calouro" && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-orange-500 hover:text-orange-500 hover:border-orange-500"
-                            disabled={
-                                salvando ||
-                                (
-                                    morador.status_hierarquia === "Ex-morador" &&
-                                    quartosDisponiveis.length === 0
-                                )
-                            }
-                            onClick={() =>
-                                abrirHierarquia(morador, "regredir")
-                            }
-                        >
-                            <ArrowDown className="w-4 h-4 mr-2" />
-                            {morador.status_hierarquia === "Ex-morador"
-                                ? "Reintegrar"
-                                : "Regredir"}
-                        </Button>
-                    )}
+                  {/* Regredir hierarquia */}
+
+                  {morador.status_hierarquia !== "Calouro" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-orange-500 hover:text-orange-500 hover:border-orange-500"
+                      disabled={
+                        salvando ||
+                        (morador.status_hierarquia === "Ex-morador" &&
+                          quartosDisponiveis.length === 0)
+                      }
+                      onClick={() => abrirHierarquia(morador, "regredir")}
+                    >
+                      <ArrowDown className="w-4 h-4 mr-2" />
+                      {morador.status_hierarquia === "Ex-morador"
+                        ? "Reintegrar"
+                        : "Regredir"}
+                    </Button>
+                  )}
 
                   {/* Exclusão exclusiva do ADMIN */}
 
@@ -1732,396 +1664,241 @@ async function salvarHierarquia(
         </DialogContent>
       </Dialog>
 
-      
-{/* =====================================
+      {/* =====================================
     MODAL DE ALTERAÇÃO HIERÁRQUICA
 ====================================== */}
 
-<Dialog
-    open={modal === "hierarquia"}
-    onOpenChange={(aberto) => {
-
-        if (!aberto) {
+      <Dialog
+        open={modal === "hierarquia"}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
             fecharModal();
-        }
-
-    }}
->
-
-    <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
-
-        <DialogHeader>
-
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
             <DialogTitle>
-
-                {hierarquiaDestino === "Ex-morador"
-
-                    ? "Registrar saída da república"
-
-                    : moradorSelecionado?.status_hierarquia === "Ex-morador"
-
-                        ? "Reintegrar ex-morador"
-
-                        : direcao === "promover"
-
-                            ? "Promover morador"
-
-                            : "Regredir morador"}
-
+              {hierarquiaDestino === "Ex-morador"
+                ? "Registrar saída da república"
+                : moradorSelecionado?.status_hierarquia === "Ex-morador"
+                  ? "Reintegrar ex-morador"
+                  : direcao === "promover"
+                    ? "Promover morador"
+                    : "Regredir morador"}
             </DialogTitle>
 
-
             <DialogDescription>
-
-                Alterar a hierarquia de{" "}
-
-                {moradorSelecionado?.apelido}.
-
+              Alterar a hierarquia de {moradorSelecionado?.apelido}.
             </DialogDescription>
+          </DialogHeader>
 
-        </DialogHeader>
-
-
-        <form
-            onSubmit={salvarHierarquia}
-            className="space-y-6"
-        >
-
-
+          <form onSubmit={salvarHierarquia} className="space-y-6">
             {/* Comparação entre hierarquias */}
 
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+              <div className="border border-border rounded-lg p-4 text-center space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  Hierarquia atual
+                </p>
 
-                <div className="border border-border rounded-lg p-4 text-center space-y-2">
+                {moradorSelecionado && (
+                  <Badge
+                    className={
+                      coresHierarquia[moradorSelecionado.status_hierarquia]
+                    }
+                  >
+                    {moradorSelecionado.status_hierarquia}
+                  </Badge>
+                )}
+              </div>
 
-                    <p className="text-xs text-muted-foreground">
+              <ArrowRightLeft className="w-5 h-5 text-muted-foreground" />
 
-                        Hierarquia atual
+              <div className="border border-primary/40 rounded-lg p-4 text-center space-y-2">
+                <p className="text-xs text-muted-foreground">Nova hierarquia</p>
 
-                    </p>
-
-                    {moradorSelecionado && (
-
-                        <Badge
-                            className={
-                                coresHierarquia[
-                                    moradorSelecionado.status_hierarquia
-                                ]
-                            }
-                        >
-
-                            {moradorSelecionado.status_hierarquia}
-
-                        </Badge>
-
-                    )}
-
-                </div>
-
-
-                <ArrowRightLeft className="w-5 h-5 text-muted-foreground" />
-
-
-                <div className="border border-primary/40 rounded-lg p-4 text-center space-y-2">
-
-                    <p className="text-xs text-muted-foreground">
-
-                        Nova hierarquia
-
-                    </p>
-
-                    {hierarquiaDestino && (
-
-                        <Badge
-                            className={
-                                coresHierarquia[hierarquiaDestino]
-                            }
-                        >
-
-                            {hierarquiaDestino}
-
-                        </Badge>
-
-                    )}
-
-                </div>
-
+                {hierarquiaDestino && (
+                  <Badge className={coresHierarquia[hierarquiaDestino]}>
+                    {hierarquiaDestino}
+                  </Badge>
+                )}
+              </div>
             </div>
-
 
             {/* =================================
                 CALOURO PARA SEMI BIXO
             ================================== */}
 
             {moradorSelecionado?.status_hierarquia === "Calouro" &&
-                hierarquiaDestino === "Semi Bixo" && (
-
+              hierarquiaDestino === "Semi Bixo" && (
                 <div className="space-y-3">
+                  <Label htmlFor="hierarquia-aceitacao">
+                    Mês e ano da aceitação *
+                  </Label>
 
-                    <Label htmlFor="hierarquia-aceitacao">
+                  <Input
+                    id="hierarquia-aceitacao"
+                    type="month"
+                    value={dataAceitacao}
+                    onChange={(e) => setDataAceitacao(e.target.value)}
+                    required
+                    disabled={salvando}
+                  />
 
-                        Mês e ano da aceitação *
-
-                    </Label>
-
-
-                    <Input
-                        id="hierarquia-aceitacao"
-                        type="month"
-                        value={dataAceitacao}
-                        onChange={(e) =>
-                            setDataAceitacao(e.target.value)
-                        }
-                        required
-                        disabled={salvando}
-                    />
-
-
-                    <p className="text-xs text-muted-foreground">
-
-                        Essa informação será utilizada para
-                        determinar a antiguidade do integrante
-                        e não será exibida publicamente.
-
-                    </p>
-
+                  <p className="text-xs text-muted-foreground">
+                    Essa informação será utilizada para determinar a antiguidade
+                    do integrante e não será exibida publicamente.
+                  </p>
                 </div>
-
-            )}
-
+              )}
 
             {/* =================================
                 DECANO PARA EX-MORADOR
             ================================== */}
 
             {hierarquiaDestino === "Ex-morador" && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="hierarquia-saida">Ano de saída *</Label>
 
-                <div className="space-y-4">
-
-                    <div className="space-y-2">
-
-                        <Label htmlFor="hierarquia-saida">
-
-                            Ano de saída *
-
-                        </Label>
-
-
-                        <Input
-                            id="hierarquia-saida"
-                            type="number"
-                            min={moradorSelecionado?.ano_ingresso}
-                            max={new Date().getFullYear()}
-                            step={1}
-                            value={anoSaida}
-                            onChange={(e) =>
-                                setAnoSaida(e.target.value)
-                            }
-                            required
-                            disabled={salvando}
-                        />
-
-                    </div>
-
-
-                    <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-500 space-y-2 text-sm">
-
-                        <p className="font-semibold">
-
-                            Consequências da saída:
-
-                        </p>
-
-                        <p>
-                            • O quarto ocupado será liberado.
-                        </p>
-
-                        <p>
-                            • O ano de saída será registrado.
-                        </p>
-
-                        <p>
-                            • O acesso administrativo será removido.
-                        </p>
-
-                        <p>
-                            • O histórico do integrante será preservado.
-                        </p>
-
-                    </div>
-
+                  <Input
+                    id="hierarquia-saida"
+                    type="number"
+                    min={moradorSelecionado?.ano_ingresso}
+                    max={new Date().getFullYear()}
+                    step={1}
+                    value={anoSaida}
+                    onChange={(e) => setAnoSaida(e.target.value)}
+                    required
+                    disabled={salvando}
+                  />
                 </div>
 
-            )}
+                <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-yellow-500 space-y-2 text-sm">
+                  <p className="font-semibold">Consequências da saída:</p>
 
+                  <p>• O quarto ocupado será liberado.</p>
+
+                  <p>• O ano de saída será registrado.</p>
+
+                  <p>• O acesso administrativo será removido.</p>
+
+                  <p>• O histórico do integrante será preservado.</p>
+                </div>
+              </div>
+            )}
 
             {/* =================================
                 EX-MORADOR PARA DECANO
             ================================== */}
 
             {moradorSelecionado?.status_hierarquia === "Ex-morador" && (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="hierarquia-quarto">
+                    Quarto para reintegração *
+                  </Label>
 
-                <div className="space-y-4">
+                  <select
+                    id="hierarquia-quarto"
+                    className={selectClass}
+                    value={quartoDestino}
+                    onChange={(e) => setQuartoDestino(e.target.value)}
+                    required
+                    disabled={salvando}
+                  >
+                    <option value="">Selecione um quarto disponível</option>
 
-                    <div className="space-y-2">
+                    {quartosDisponiveis.map((quarto) => (
+                      <option key={quarto.id_quarto} value={quarto.id_quarto}>
+                        {quarto.nome_identificador}
 
-                        <Label htmlFor="hierarquia-quarto">
+                        {" — "}
 
-                            Quarto para reintegração *
+                        {quarto.vagas_disponiveis}
 
-                        </Label>
-
-
-                        <select
-                            id="hierarquia-quarto"
-                            className={selectClass}
-                            value={quartoDestino}
-                            onChange={(e) =>
-                                setQuartoDestino(e.target.value)
-                            }
-                            required
-                            disabled={salvando}
-                        >
-
-                            <option value="">
-
-                                Selecione um quarto disponível
-
-                            </option>
-
-
-                            {quartosDisponiveis.map((quarto) => (
-
-                                <option
-                                    key={quarto.id_quarto}
-                                    value={quarto.id_quarto}
-                                >
-
-                                    {quarto.nome_identificador}
-
-                                    {" — "}
-
-                                    {quarto.vagas_disponiveis}
-
-                                    {" vaga(s)"}
-
-                                </option>
-
-                            ))}
-
-                        </select>
-
-                    </div>
-
-
-                    {quartosDisponiveis.length === 0 && (
-
-                        <p className="text-sm text-destructive">
-
-                            Não existem quartos disponíveis
-                            para realizar a reintegração.
-
-                        </p>
-
-                    )}
-
-
-                    <div className="p-4 rounded-lg border border-border bg-muted/50 text-sm text-muted-foreground space-y-2">
-
-                        <p>
-                            • O ano de saída será removido.
-                        </p>
-
-                        <p>
-                            • O integrante voltará a ocupar uma vaga.
-                        </p>
-
-                        <p>
-                            • A conta administrativa não será
-                            reativada automaticamente.
-                        </p>
-
-                    </div>
-
+                        {" vaga(s)"}
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
-            )}
+                {quartosDisponiveis.length === 0 && (
+                  <p className="text-sm text-destructive">
+                    Não existem quartos disponíveis para realizar a
+                    reintegração.
+                  </p>
+                )}
 
+                <div className="p-4 rounded-lg border border-border bg-muted/50 text-sm text-muted-foreground space-y-2">
+                  <p>• O ano de saída será removido.</p>
+
+                  <p>• O integrante voltará a ocupar uma vaga.</p>
+
+                  <p>
+                    • A conta administrativa não será reativada automaticamente.
+                  </p>
+                </div>
+              </div>
+            )}
 
             {/* =================================
                 SEMI BIXO PARA CALOURO
             ================================== */}
 
             {moradorSelecionado?.status_hierarquia === "Semi Bixo" &&
-                hierarquiaDestino === "Calouro" && (
-
+              hierarquiaDestino === "Calouro" && (
                 <div className="flex items-start gap-3 p-4 rounded-lg bg-orange-500/10 border border-orange-500/30">
+                  <AlertCircle className="w-5 h-5 shrink-0 text-orange-500" />
 
-                    <AlertCircle className="w-5 h-5 shrink-0 text-orange-500" />
-
-                    <p className="text-sm text-orange-500">
-
-                        A regressão para Calouro removerá
-                        a data de aceitação anteriormente registrada.
-
-                    </p>
-
+                  <p className="text-sm text-orange-500">
+                    A regressão para Calouro removerá a data de aceitação
+                    anteriormente registrada.
+                  </p>
                 </div>
-
-            )}
-
+              )}
 
             {/* Mensagem de erro */}
 
             {erroModal && (
-
-                <p
-                    role="alert"
-                    className="text-sm text-destructive"
-                >
-
-                    {erroModal}
-
-                </p>
-
+              <p role="alert" className="text-sm text-destructive">
+                {erroModal}
+              </p>
             )}
-
 
             {/* Botões de confirmação */}
 
             <div className="flex justify-end gap-3">
-                <Button
-                    type="button"
-                    variant="outline"
-                    disabled={salvando}
-                    onClick={fecharModal}
-                >
-                    Cancelar
-                </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={salvando}
+                onClick={fecharModal}
+              >
+                Cancelar
+              </Button>
 
-                <Button
-                    type="submit"
-                    disabled={
-                        salvando ||
-                        !hierarquiaDestino ||
-                        (
-                            moradorSelecionado?.status_hierarquia === "Ex-morador" &&
-                            !quartoDestino
-                        )
-                    }
-                >
-                    {salvando
-                        ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        : <Save className="w-4 h-4 mr-2" />}
-                    {salvando
-                        ? "Salvando..."
-                        : "Confirmar alteração"}
-                </Button>
+              <Button
+                type="submit"
+                disabled={
+                  salvando ||
+                  !hierarquiaDestino ||
+                  (moradorSelecionado?.status_hierarquia === "Ex-morador" &&
+                    !quartoDestino)
+                }
+              >
+                {salvando ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Save className="w-4 h-4 mr-2" />
+                )}
+                {salvando ? "Salvando..." : "Confirmar alteração"}
+              </Button>
             </div>
-        </form>
-    </DialogContent>
-</Dialog>
-
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* =====================================
           MODAL DE CONFIRMAÇÃO DE EXCLUSÃO

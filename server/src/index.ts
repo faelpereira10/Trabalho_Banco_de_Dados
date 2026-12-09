@@ -1,3 +1,5 @@
+import rotasDepoimentos from "./routes/depoimentos.js";
+import rotasEventos from "./routes/eventos.js";
 import rotasContas from "./routes/conta.js";
 import rotasMoradores from "./routes/moradores.js";
 import rotasQuartos from "./routes/quartos.js";
@@ -156,6 +158,10 @@ app.use("/api", rotasQuartos);
 app.use("/api", rotasMoradores);
 
 app.use("/api", rotasContas);
+
+app.use("/api", rotasEventos);
+
+app.use("/api", rotasDepoimentos);
 
 app.use("/api", rotasGestao);
 

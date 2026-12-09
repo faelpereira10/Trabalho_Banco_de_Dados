@@ -741,6 +741,52 @@ SET aprovado = FALSE,
     id_morador_moderador = NULL
 WHERE id_evento = $1;
 
+-- 5.9. Excluir definitivamente um evento
+-- Executar todas as operações na mesma transação.
+
+BEGIN;
+
+SELECT id_evento
+FROM EVENTO
+WHERE id_evento = $1
+FOR UPDATE;
+
+DELETE FROM PARTICIPACAO_EVENTO
+WHERE id_evento = $1;
+
+DELETE FROM EVENTO
+WHERE id_evento = $1;
+
+COMMIT;
+
+
+-- 5.10. Consultar eventos com autor,
+-- moderador e quantidade de participantes.
+
+SELECT E.id_evento,
+       E.titulo,
+       E.ano,
+       E.descricao,
+       E.tipo,
+       E.aprovado,
+       C.nome_exibicao AS autor,
+       M.apelido AS moderador,
+       (
+           SELECT COUNT(*)
+           FROM PARTICIPACAO_EVENTO P
+           WHERE P.id_evento = E.id_evento
+       ) AS total_participantes
+
+FROM EVENTO E
+
+INNER JOIN CONTA_ACESSO C
+ON E.id_conta_criador = C.id_conta
+
+LEFT JOIN MORADOR M
+ON E.id_morador_moderador = M.id_morador
+
+ORDER BY E.ano ASC, E.id_evento ASC;
+
 
 -- =====================================================
 -- 6. PARTICIPAÇÃO EM EVENTOS
@@ -795,6 +841,25 @@ AND id_evento = $2;
 SELECT COUNT(*) AS total_participantes
 FROM PARTICIPACAO_EVENTO
 WHERE id_evento = $1;
+
+-- 6.6. Consultar integrantes e verificar
+-- se participam de determinado evento.
+
+SELECT M.id_morador,
+       M.nome_completo,
+       M.apelido,
+       M.status_hierarquia,
+
+       EXISTS (
+           SELECT 1
+           FROM PARTICIPACAO_EVENTO P
+           WHERE P.id_morador = M.id_morador
+           AND P.id_evento = $1
+       ) AS participante
+
+FROM MORADOR M
+
+ORDER BY participante DESC, M.apelido ASC;
 
 
 -- =====================================================
@@ -878,7 +943,65 @@ FROM DEPOIMENTO
 WHERE id_conta_autor = $1
 ORDER BY data_envio DESC;
 
+-- 7.8. Consultar depoimentos com autor e moderador
 
+SELECT D.id_depoimento,
+       D.vinculo,
+       D.mensagem,
+       D.data_envio,
+       D.aprovado,
+       C.nome_exibicao AS autor,
+       M.apelido AS moderador
+
+FROM DEPOIMENTO D
+
+INNER JOIN CONTA_ACESSO C
+ON D.id_conta_autor = C.id_conta
+
+LEFT JOIN MORADOR M
+ON D.id_morador_moderador = M.id_morador
+
+ORDER BY D.data_envio DESC,
+         D.id_depoimento DESC;
+
+-- 7.9. Cadastrar depoimento verificando a conta
+-- $1 = vínculo
+-- $2 = mensagem
+-- $3 = ID da conta autenticada
+
+INSERT INTO DEPOIMENTO
+(
+    vinculo,
+    mensagem,
+    aprovado,
+    id_conta_autor,
+    id_morador_moderador
+)
+
+SELECT $1,
+       $2,
+       FALSE,
+       C.id_conta,
+       NULL
+
+FROM CONTA_ACESSO C
+
+LEFT JOIN MORADOR M
+ON C.id_morador = M.id_morador
+
+WHERE C.id_conta = $3
+
+AND C.conta_aprovada = TRUE
+
+AND (
+    C.tipo_conta IN ('VISITANTE', 'ADMIN')
+    OR (
+        C.tipo_conta = 'MORADOR'
+        AND M.status_hierarquia <> 'Ex-morador'
+    )
+)
+
+RETURNING id_depoimento;
 -- =====================================================
 -- 8. INTERESSADOS EM VISITAS
 -- Formulário de interesse e acompanhamento
