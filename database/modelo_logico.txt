@@ -1,71 +1,186 @@
+
+=======================================================
+SISTEMA DE BANCO DE DADOS - REPÚBLICA DUBODI
+Universidade Federal de Ouro Preto - UFOP
+Disciplina: Banco de Dados I - CSI602
+Modelo Lógico Relacional
+SGBD: PostgreSQL
+=======================================================
+
+LEGENDA
+
+PK     = Chave primária
+FK     = Chave estrangeira
+UNIQUE = Restrição de unicidade
+NN     = NOT NULL
+
 QUARTO (
     id_quarto PK,
-    nome_identificador,
-    capacidade_maxima,
+    nome_identificador NN,
+    capacidade_maxima NN,
     descricao,
     comodidades
 )
 
 MORADOR (
     id_morador PK,
-    nome_completo,
-    apelido,
-    curso,
-    ano_ingresso,
+    nome_completo NN,
+    apelido NN,
+    curso NN,
+    ano_ingresso NN,
     ano_saida,
     data_aceitacao,
     foto_url,
-    status_hierarquia,
-    id_quarto FK,
+    status_hierarquia NN,
     periodo_ingresso,
     instituicao,
-    cidade_origem
+    cidade_origem,
+    id_quarto FK
 )
+
+FK: id_quarto -> QUARTO(id_quarto)
 
 CONTA_ACESSO (
     id_conta PK,
-    nome_exibicao,
-    email UNIQUE,
-    senha_hash,
-    tipo_conta,
-    conta_aprovada,
+    nome_exibicao NN,
+    email UNIQUE NN,
+    senha_hash NN,
+    tipo_conta NN,
+    conta_aprovada NN,
     data_criacao,
     id_morador FK UNIQUE,
     id_aprovador FK
 )
 
+FK: id_morador -> MORADOR(id_morador)
+FK: id_aprovador -> MORADOR(id_morador)
+
 EVENTO (
     id_evento PK,
-    titulo,
-    ano,
-    descricao,
-    tipo,
-    aprovado,
-    id_conta_criador FK,
+    titulo NN,
+    ano NN,
+    descricao NN,
+    tipo NN,
+    aprovado NN,
+    id_conta_criador FK NN,
     id_morador_moderador FK
 )
+
+FK: id_conta_criador -> CONTA_ACESSO(id_conta)
+FK: id_morador_moderador -> MORADOR(id_morador)
 
 PARTICIPACAO_EVENTO (
     id_morador PK FK,
     id_evento PK FK
 )
 
+PK: (id_morador, id_evento)
+
+FK: id_morador -> MORADOR(id_morador)
+FK: id_evento -> EVENTO(id_evento)
+
 DEPOIMENTO (
     id_depoimento PK,
-    vinculo,
-    mensagem,
+    vinculo NN,
+    mensagem NN,
     data_envio,
-    aprovado,
-    id_conta_autor FK,
+    aprovado NN,
+    id_conta_autor FK NN,
     id_morador_moderador FK
 )
 
+FK: id_conta_autor -> CONTA_ACESSO(id_conta)
+FK: id_morador_moderador -> MORADOR(id_morador)
+
 INTERESSADO_VISITA (
     id_interessado PK,
-    nome_interessado,
-    curso_pretendido,
-    telefone_whatsapp,
+    nome_interessado NN,
+    curso_pretendido NN,
+    telefone_whatsapp NN,
     data_interesse,
     observacao,
     id_quarto_desejado FK
 )
+
+FK: id_quarto_desejado -> QUARTO(id_quarto)
+
+=======================================================
+RESTRIÇÕES DE INTEGRIDADE
+=======================================================
+
+QUARTO
+
+- Capacidade máxima superior a zero.
+
+MORADOR
+
+- Hierarquias permitidas:
+  Calouro, Semi Bixo, Morador, Decano e Ex-morador.
+
+- Ano de saída maior ou igual ao ano de ingresso,
+  quando informado.
+
+- Moradores ativos possuem quarto.
+
+- Ex-moradores não possuem quarto.
+
+- Somente ex-moradores possuem ano de saída.
+
+- Calouros não possuem data de aceitação.
+
+- Semi Bixos, Moradores e Decanos possuem
+  data de aceitação.
+
+CONTA_ACESSO
+
+- E-mail único.
+
+- Cada morador possui, no máximo, uma conta vinculada.
+
+- Tipos permitidos: VISITANTE, MORADOR e ADMIN.
+
+- Contas MORADOR possuem vínculo com um integrante.
+
+- Contas VISITANTE e ADMIN não possuem vínculo
+  com moradores ou aprovadores.
+
+- Existe, no máximo, uma conta institucional ADMIN,
+  garantida por índice único parcial.
+
+- A conta ADMIN deve estar aprovada.
+
+PARTICIPACAO_EVENTO
+
+- Chave primária composta por id_morador e id_evento.
+
+- Impede participações duplicadas.
+
+=======================================================
+RELACIONAMENTOS
+=======================================================
+
+QUARTO 1:N MORADOR
+QUARTO 1:N INTERESSADO_VISITA
+
+MORADOR 1:1 CONTA_ACESSO (vínculo opcional)
+MORADOR 1:N CONTA_ACESSO (aprovação)
+
+CONTA_ACESSO 1:N EVENTO
+MORADOR 1:N EVENTO (moderação)
+
+MORADOR N:M EVENTO
+Representado pela tabela PARTICIPACAO_EVENTO.
+
+CONTA_ACESSO 1:N DEPOIMENTO
+MORADOR 1:N DEPOIMENTO (moderação)
+
+=======================================================
+VIEWS
+=======================================================
+
+vw_moradores_atuais
+vw_ex_moradores
+vw_vagas_quartos
+vw_eventos_aprovados
+vw_depoimentos_aprovados
+
